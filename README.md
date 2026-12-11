@@ -1,2 +1,2 @@
-Linguistics MOk
+Linguistics MOK
 
