@@ -1,0 +1,2410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intro to Linguistics — Mock Final Exam & Alike Question Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & smooth transitions */
+    html { scroll-behavior: smooth; }
+    .syntax-token {
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .syntax-token:active {
+      transform: scale(0.96);
+    }
+    @keyframes pulseSubtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .timer-warning {
+      animation: pulseSubtle 1.2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-brand-200 selection:text-brand-900">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Sticky Top Command Header -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & Exam Info -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+            λ
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Introduction to Linguistics
+              </h1>
+              <span id="exam-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300">
+                Original Mock Test
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              52 Questions • 100 Points (Part A: 40 • Part B: 40 • Part C: 20)
+            </p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher, Timer & Score Controls -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Study vs Exam Mode Toggle -->
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+            <button id="btn-mode-study" onclick="setPracticeMode('study')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-sm">
+              <span>📖</span> Study Mode
+            </button>
+            <button id="btn-mode-exam" onclick="setPracticeMode('exam')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900">
+              <span>⏱️</span> Exam Mode
+            </button>
+          </div>
+
+          <!-- Timer Widget (Active in Exam Mode or optional) -->
+          <div id="timer-box" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 font-mono text-xs sm:text-sm font-bold">
+            <span id="timer-display">75:00</span>
+            <button id="btn-timer-toggle" onclick="toggleTimer()" title="Pause/Resume Timer" class="ml-1 px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-800/70 hover:bg-amber-300 text-[11px] font-sans">
+              Pause
+            </button>
+            <button onclick="resetTimer()" title="Reset 75:00" class="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-800/70 hover:bg-amber-300 text-[11px] font-sans">
+              ↺
+            </button>
+          </div>
+
+          <!-- Live Score Pill -->
+          <div class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+            <span class="text-xs font-medium text-emerald-700 dark:text-emerald-300">Score:</span>
+            <span id="header-score" class="font-mono text-sm font-extrabold text-emerald-800 dark:text-emerald-200">0 / 100</span>
+          </div>
+
+          <!-- Dark Mode Toggle -->
+          <button onclick="toggleDarkMode()" aria-label="Toggle Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <span id="theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Exam Variant & Filter Bar -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <!-- Variant Switcher -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Exam Set:</span>
+          <button onclick="selectExamSet('original')" data-set="original" class="set-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-brand-600 text-white border-brand-600 shadow-sm">
+            Original Mock Test
+          </button>
+          <button onclick="selectExamSet('variantB')" data-set="variantB" class="set-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400">
+            Alike Variant B
+          </button>
+          <button onclick="selectExamSet('variantC')" data-set="variantC" class="set-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400">
+            Alike Variant C
+          </button>
+          <button onclick="generateDynamicAlikeTest()" data-set="dynamic" class="set-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-gradient-to-r from-purple-600 to-brand-600 text-white border-transparent shadow-sm hover:opacity-95 flex items-center gap-1">
+            <span>🎲</span> Generate Fresh Alike Test
+          </button>
+        </div>
+
+        <!-- Topic / Section Filter & Reset -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="topic-filter" onchange="applyFilter(this.value)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="all">Filter: All 52 Questions (100 pts)</option>
+            <option value="partA">Part A: Knowledge Check (Q1–20 • 40 pts)</option>
+            <option value="partB_match">Part B: Match & Classify (Q21–30, Q36–45 • 20 pts)</option>
+            <option value="partB_syntax">Part B: Error Correction & Syntax (Q31–35, Q46–50 • 20 pts)</option>
+            <option value="partC">Part C: Mini-Analyses (Q51–52 • 20 pts)</option>
+            <option value="Grammar & Syntax">Topic: Grammar & Syntax</option>
+            <option value="SLA & Interlanguage">Topic: SLA & Interlanguage</option>
+            <option value="Semantics">Topic: Semantics</option>
+            <option value="Pragmatics">Topic: Pragmatics</option>
+            <option value="Neurolinguistics">Topic: Neurolinguistics</option>
+            <option value="incorrect">Review: Incorrect / Needs Work Only</option>
+          </select>
+
+          <button onclick="confirmClearProgress()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-rose-200 dark:border-rose-900 transition">
+            Clear Answers
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Confirmation Modal (Replaces window.confirm) -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white">Reset Current Exam Attempt?</h3>
+      <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+        This will clear all your selected answers, written sentences, and self-graded rubrics for the active exam set.
+      </p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
+          Cancel
+        </button>
+        <button onclick="executeClearProgress()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm">
+          Yes, Clear All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left / Main Column: Exam Questions (8/12 cols on desktop) -->
+    <div class="lg:col-span-8 space-y-6" id="questions-container">
+      <!-- Exam Metadata Header Card (Mirrors the DOCX Header Table) -->
+      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Exam Blueprint</span>
+            <h2 id="exam-title-heading" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+              Mock Final Test — Introduction to Linguistics
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="student-name-input" type="text" placeholder="Student Name (Optional)" onchange="saveStudentMeta()" class="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="student-group-input" type="text" placeholder="Group / Stream" onchange="saveStudentMeta()" class="w-32 px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-4 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Duration</div>
+            <div class="text-sm font-bold text-slate-900 dark:text-white">75 minutes</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Points</div>
+            <div class="text-sm font-bold text-brand-600 dark:text-brand-400">100 points</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Part A (Q1–20)</div>
+            <div id="subscore-a" class="text-sm font-bold text-slate-900 dark:text-white">0 / 40 pts</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Part B (Q21–50)</div>
+            <div id="subscore-b" class="text-sm font-bold text-slate-900 dark:text-white">0 / 40 pts</div>
+          </div>
+          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Part C (Q51–52)</div>
+            <div id="subscore-c" class="text-sm font-bold text-slate-900 dark:text-white">0 / 20 pts</div>
+          </div>
+        </div>
+
+        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          <strong>Instructions:</strong> Complete all 52 questions across Parts A, B, and C. In <em>Study Mode</em>, click <strong>Check Answer</strong> on any question for immediate grading and linguistic explanation. In <em>Exam Mode</em>, answers remain hidden until you click <strong>Submit Exam (100 pts)</strong>.
+        </p>
+      </section>
+
+      <!-- Exam Summary Banner (Shown after submitting Exam Mode) -->
+      <section id="exam-results-banner" class="hidden bg-gradient-to-r from-brand-600 to-indigo-700 text-white rounded-2xl p-6 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">Exam Graded</span>
+            <h3 class="text-2xl font-extrabold mt-2">Final Score: <span id="banner-total-score">0</span> / 100 pts</h3>
+            <p id="banner-breakdown" class="text-sm text-indigo-100 mt-1">Part A: 0/40 • Part B: 0/40 • Part C: 0/20</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="applyFilter('incorrect')" class="px-4 py-2 rounded-xl bg-white text-brand-700 font-bold text-xs shadow hover:bg-indigo-50 transition">
+              Review Incorrect Only
+            </button>
+            <button onclick="applyFilter('all')" class="px-4 py-2 rounded-xl bg-brand-800/70 text-white font-semibold text-xs border border-white/20 hover:bg-brand-800 transition">
+              Show All 52
+            </button>
+            <button onclick="generateDynamicAlikeTest()" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs shadow hover:bg-amber-300 transition">
+              🎲 Practice New Alike Test
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dynamic Render Target for Parts A, B, and C -->
+      <div id="exam-body" class="space-y-8"></div>
+
+      <!-- Bottom Submit Exam Action Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h4 class="font-bold text-slate-900 dark:text-white">Ready to Grade Full Test?</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Grades all 52 questions, reveals all answer keys, and saves your attempt to history.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="generateDynamicAlikeTest()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/50 hover:bg-brand-100 transition">
+            🎲 Generate Fresh Alike Variant
+          </button>
+          <button onclick="submitFullExam()" class="px-6 py-2.5 rounded-xl text-sm font-extrabold bg-brand-600 hover:bg-brand-700 text-white shadow-md transition">
+            Submit Exam (100 pts)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sticky Sidebar: Question Navigator & Score Breakdown (4/12 cols on desktop) -->
+    <aside class="lg:col-span-4 lg:sticky lg:top-28 space-y-5">
+      <!-- Progress & Score Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Completion Progress</span>
+          <span id="nav-answered-count" class="text-xs font-bold text-brand-600 dark:text-brand-400">0 / 52 Answered</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-brand-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Question Grid Navigator -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-2">
+            <span>Quick-Jump Navigator</span>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Correct</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Wrong</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-brand-500"></span>Done</span>
+            </div>
+          </div>
+
+          <!-- Part A Grid -->
+          <div class="mb-3">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Part A: Knowledge (1–20)</div>
+            <div id="nav-grid-a" class="grid grid-cols-10 gap-1"></div>
+          </div>
+
+          <!-- Part B Grid -->
+          <div class="mb-3">
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Part B: Application (21–50)</div>
+            <div id="nav-grid-b" class="grid grid-cols-10 gap-1"></div>
+          </div>
+
+          <!-- Part C Grid -->
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Part C: Mini-Analyses (51–52)</div>
+            <div id="nav-grid-c" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+        </div>
+
+        <button onclick="submitFullExam()" class="mt-4 w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
+          Grade & Reveal All Answers
+        </button>
+      </div>
+
+      <!-- Linguistics Quick-Reference Cheat Sheet -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <details class="group" open>
+          <summary class="flex items-center justify-between cursor-pointer list-none font-bold text-sm text-slate-900 dark:text-white">
+            <span>📚 Exam Concepts Quick-Guide</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="mt-3 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-3">
+            <div>
+              <strong class="text-brand-600 dark:text-brand-400">Descriptive vs. Prescriptive:</strong> Descriptive observes actual usage; prescriptive dictates rules ("Avoid...", "Never...").
+            </div>
+            <div>
+              <strong class="text-brand-600 dark:text-brand-400">Phrase Heads:</strong> NP → Noun; VP → Verb; AdjP → Adjective; AdvP → Adverb; PP → Preposition.
+            </div>
+            <div>
+              <strong class="text-brand-600 dark:text-brand-400">SLA Mechanisms:</strong> <em>Overregularization</em> applies regular rules to irregulars (goed); <em>Negative transfer</em> carries L1 patterns into L2; <em>Fossilisation</em> freezes non-target forms.
+            </div>
+            <div>
+              <strong class="text-brand-600 dark:text-brand-400">Deixis & Reference:</strong> <em>Anaphora</em> points back to an antecedent; <em>Cataphora</em> points forward; <em>Spatial/Temporal deixis</em> require context (there, tonight).
+            </div>
+            <div>
+              <strong class="text-brand-600 dark:text-brand-400">Aphasia:</strong> <em>Wernicke's</em> impairs comprehension (fluent but meaningless); <em>Broca's</em> impairs speech production (telegraphic).
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Attempt History Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Attempts</h4>
+          <button onclick="clearAttemptHistory()" class="text-[11px] text-slate-400 hover:text-rose-500">Clear</button>
+        </div>
+        <div id="attempt-history-list" class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+          <p class="text-slate-400 italic">No submitted attempts yet.</p>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * COMPLETE LINGUISTICS QUESTION BANK (ORIGINAL + VARIANT B + VARIANT C)
+     * Every single slot 1..52 is mapped across 3 complete variants so the user can
+     * study the exact Mock Test, take Parallel Variant B/C, or dynamically mix
+     * all 52 slots for unlimited practice tests.
+     * ============================================================================
+     */
+
+    const EXAM_DATA = {
+      original: {
+        title: "Mock Final Test — Introduction to Linguistics (Original)",
+        badge: "Original Mock Test",
+        // PART A - TASK 1: MCQ (Q1 - Q10, 2 pts each = 20 pts)
+        mcq: [
+          {
+            id: 1, points: 2, topic: "Grammar & Syntax",
+            question: "Which statement is prescriptive?",
+            options: [
+              "Many speakers use contractions in conversation.",
+              "Avoid contractions in formal academic writing.",
+              "English has several dialects.",
+              "Speakers create new sentences."
+            ],
+            answer: 1,
+            explanation: "Prescriptive grammar tells speakers how they 'should' or 'should not' use language (e.g., 'Avoid contractions...'). The other three statements objectively describe how language works (descriptive)."
+          },
+          {
+            id: 2, points: 2, topic: "Grammar & Syntax",
+            question: "What is the head of the adjective phrase <em>extremely useful</em>?",
+            options: ["extremely", "useful", "phrase", "none"],
+            answer: 1,
+            explanation: "The head gives a phrase its syntactic category. Because 'extremely useful' is an Adjective Phrase (AdjP), its head is the adjective 'useful', modified by the degree adverb 'extremely'."
+          },
+          {
+            id: 3, points: 2, topic: "Grammar & Syntax",
+            question: "Which group is the subject NP in <em>Several students joined the workshop</em>?",
+            options: ["Several students", "joined", "the workshop", "joined the workshop"],
+            answer: 0,
+            explanation: "'Several students' is the Noun Phrase (NP) performing the action and preceding the finite verb 'joined'. 'the workshop' is the object NP."
+          },
+          {
+            id: 4, points: 2, topic: "SLA & Interlanguage",
+            question: "A child says <em>goed</em> instead of <em>went</em>. This is:",
+            options: ["imitation", "overregularization", "negative transfer", "fossilisation"],
+            answer: 1,
+            explanation: "Overregularization occurs when a learner applies a productive regular morphological rule (past tense -ed) to an irregular lexical item ('go' → 'goed' instead of 'went')."
+          },
+          {
+            id: 5, points: 2, topic: "SLA & Interlanguage",
+            question: "Which item is input for an English learner?",
+            options: ["recording a voice message", "writing an email", "listening to a podcast", "giving a presentation"],
+            answer: 2,
+            explanation: "Input is the target language a learner receives through listening or reading. Recording, writing, and presenting are all forms of learner output (language production)."
+          },
+          {
+            id: 6, points: 2, topic: "Semantics",
+            question: "Which pair contains synonyms?",
+            options: ["large — big", "up — down", "flower — flour", "personal — personnel"],
+            answer: 0,
+            explanation: "'large' and 'big' share closely related meanings (synonymy). 'up — down' are antonyms, 'flower — flour' are homophones, and 'personal — personnel' are paronyms."
+          },
+          {
+            id: 7, points: 2, topic: "Pragmatics",
+            question: "In <em>Put it there tonight</em>, which word shows spatial deixis?",
+            options: ["put", "it", "there", "tonight"],
+            answer: 2,
+            explanation: "'there' encodes physical location relative to the speaker's position (spatial deixis). 'tonight' is temporal deixis, and 'it' is personal/discourse reference."
+          },
+          {
+            id: 8, points: 2, topic: "Pragmatics",
+            question: "<em>Can you open the window?</em> normally functions as:",
+            options: ["an indirect request", "a promise", "an apology", "a direct command"],
+            answer: 0,
+            explanation: "Syntactically it is an interrogative asking about ability, but pragmatically it serves as an indirect speech act (a polite request to perform an action)."
+          },
+          {
+            id: 9, points: 2, topic: "Neurolinguistics",
+            question: "Wernicke-type aphasia is strongly associated with difficulty in:",
+            options: ["language comprehension", "walking", "seeing colour", "recognising music"],
+            answer: 0,
+            explanation: "Damage to Wernicke's area (posterior left temporal lobe) impairs language comprehension; patients often speak fluently with normal rhythm, yet their speech lacks coherent meaning."
+          },
+          {
+            id: 10, points: 2, topic: "Neurolinguistics",
+            question: "Neurolinguistics studies the relationship between:",
+            options: ["language and the brain", "words and dictionaries", "language and politeness only", "spelling and punctuation"],
+            answer: 0,
+            explanation: "Neurolinguistics investigates how human language is represented, processed, and acquired in the brain."
+          }
+        ],
+
+        // PART A - TASK 2: TRUE / FALSE (Q11 - Q20, 2 pts each = 20 pts)
+        tf: [
+          {
+            id: 11, points: 2, topic: "Grammar & Syntax",
+            statement: "Descriptive grammar explains patterns that speakers actually use.",
+            answer: true,
+            explanation: "True. Descriptive linguists observe and analyze the systematic rules native and proficient speakers naturally produce without value judgments."
+          },
+          {
+            id: 12, points: 2, topic: "Grammar & Syntax",
+            statement: "A grammatical sentence must always express a logical idea.",
+            answer: false,
+            explanation: "False. Syntax is autonomous from semantic plausibility—Chomsky's famous 'Colorless green ideas sleep furiously' is syntactically grammatical despite being semantically nonsensical."
+          },
+          {
+            id: 13, points: 2, topic: "Grammar & Syntax",
+            statement: "The head gives a phrase its syntactic category.",
+            answer: true,
+            explanation: "True. A noun head projects a Noun Phrase (NP), a verb head projects a Verb Phrase (VP), and a preposition head projects a Prepositional Phrase (PP)."
+          },
+          {
+            id: 14, points: 2, topic: "Grammar & Syntax",
+            statement: "An NP can function as the subject of a sentence.",
+            answer: true,
+            explanation: "True. Noun Phrases canonically occupy the subject position (e.g., [NP The young lecturer] answered the questions)."
+          },
+          {
+            id: 15, points: 2, topic: "SLA & Interlanguage",
+            statement: "Children produce only forms that they have copied from adults.",
+            answer: false,
+            explanation: "False. Children actively construct internal grammar rules, producing creative novel forms like 'goed' or 'foots' that adults never say."
+          },
+          {
+            id: 16, points: 2, topic: "SLA & Interlanguage",
+            statement: "Interlanguage is random and has no patterns.",
+            answer: false,
+            explanation: "False. Selinker's 'interlanguage' is a structured, rule-governed transitional linguistic system shaped by L1 transfer, overgeneralization, and learning strategies."
+          },
+          {
+            id: 17, points: 2, topic: "SLA & Interlanguage",
+            statement: "Output is language that a learner produces.",
+            answer: true,
+            explanation: "True. Output encompasses spoken and written language produced by the learner, which helps test hypotheses and build fluency."
+          },
+          {
+            id: 18, points: 2, topic: "Semantics",
+            statement: "Connotation includes associations and emotions connected with a word.",
+            answer: true,
+            explanation: "True. While denotation is the core literal/dictionary reference, connotation captures cultural, emotional, and stylistic overtones."
+          },
+          {
+            id: 19, points: 2, topic: "Pragmatics",
+            statement: "Deictic expressions can be interpreted without any context.",
+            answer: false,
+            explanation: "False. Deictic words ('here', 'now', 'she', 'tomorrow') require knowledge of the speaker, time, and place of utterance to resolve reference."
+          },
+          {
+            id: 20, points: 2, topic: "Pragmatics",
+            statement: "A request can be expressed through an interrogative sentence.",
+            answer: true,
+            explanation: "True. Questions like 'Could you pass the salt?' routinely function as indirect requests."
+          }
+        ],
+
+        // PART B - TASK 3: MATCH THE TERMS (Q21 - Q30, 1 pt each = 10 pts)
+        matching: {
+          terms: [
+            { code: "A", label: "acquisition" },
+            { code: "B", label: "overregularization" },
+            { code: "C", label: "constituent" },
+            { code: "D", label: "negative transfer" },
+            { code: "E", label: "fossilisation" },
+            { code: "F", label: "polysemy" },
+            { code: "G", label: "euphemism" },
+            { code: "H", label: "presupposition" },
+            { code: "I", label: "inference" },
+            { code: "J", label: "speech act" }
+          ],
+          items: [
+            { id: 21, points: 1, topic: "Pragmatics", definition: "Information presented as already true", answer: "H", explanation: "Presupposition is background assumption taken for granted by the speaker (e.g., 'Stop smoking' presupposes the listener used to smoke)." },
+            { id: 22, points: 1, topic: "Grammar & Syntax", definition: "A word or group behaving as one syntactic unit", answer: "C", explanation: "A constituent is a word or group of words that functions as a single structural unit within a hierarchical sentence tree." },
+            { id: 23, points: 1, topic: "Semantics", definition: "A less direct substitute for an uncomfortable expression", answer: "G", explanation: "Euphemisms soften taboo, harsh, or sensitive topics (e.g., 'pass away' instead of 'die')." },
+            { id: 24, points: 1, topic: "SLA & Interlanguage", definition: "Implicit language development through exposure and interaction", answer: "A", explanation: "In Krashen's model, acquisition is subconscious development via meaningful interaction, contrasted with conscious rule 'learning'." },
+            { id: 25, points: 1, topic: "Pragmatics", definition: "Information supplied by a listener during interpretation", answer: "I", explanation: "Inference is the cognitive step a listener takes to bridge what is explicitly said and what the speaker intends." },
+            { id: 26, points: 1, topic: "SLA & Interlanguage", definition: "Application of a regular rule to an irregular form", answer: "B", explanation: "Overregularization extends regular inflectional rules (like plural -s or past -ed) to irregular stems ('mans', 'breaked')." },
+            { id: 27, points: 1, topic: "SLA & Interlanguage", definition: "A non-target form that becomes resistant to change", answer: "E", explanation: "Fossilisation occurs when incorrect L2 features stabilize permanently in a learner's interlanguage despite further exposure." },
+            { id: 28, points: 1, topic: "Semantics", definition: "Several related meanings of one word", answer: "F", explanation: "Polysemy describes a single lexeme with multiple historically/conceptually related senses (e.g., 'head' of a person vs. 'head' of a company)." },
+            { id: 29, points: 1, topic: "Pragmatics", definition: "An action performed through language", answer: "J", explanation: "Speech acts (Austin/Searle) are actions executed via utterances, such as promising, apologizing, requesting, or declaring." },
+            { id: 30, points: 1, topic: "SLA & Interlanguage", definition: "L1 influence that contributes to a non-target L2 form", answer: "D", explanation: "Negative transfer (interference) happens when applying native language rules produces an ungrammatical L2 structure." }
+          ]
+        },
+
+        // PART B - TASK 4: CORRECT THE ERROR (Q31 - Q35, 2 pts each = 10 pts)
+        errorCorrection: [
+          {
+            id: 31, points: 2, topic: "Grammar & Syntax",
+            incorrect: "The new students is waiting outside.",
+            acceptedAnswers: [
+              "the new students are waiting outside",
+              "the new student is waiting outside"
+            ],
+            canonicalAnswer: "The new students are waiting outside.",
+            explanation: "Subject-verb agreement error: the plural subject NP 'The new students' requires the plural auxiliary verb 'are' (or singular 'The new student is...')."
+          },
+          {
+            id: 32, points: 2, topic: "Grammar & Syntax",
+            incorrect: "She explained me the new procedure.",
+            acceptedAnswers: [
+              "she explained the new procedure to me",
+              "she explained to me the new procedure"
+            ],
+            canonicalAnswer: "She explained the new procedure to me.",
+            explanation: "Verb subcategorization/valency error: 'explain' does not take a double-object dative (*explain someone something); the recipient requires the PP 'to me'."
+          },
+          {
+            id: 33, points: 2, topic: "Grammar & Syntax",
+            incorrect: "My classmate can speaks French.",
+            acceptedAnswers: [
+              "my classmate can speak french"
+            ],
+            canonicalAnswer: "My classmate can speak French.",
+            explanation: "Modal auxiliary complementation: modal verbs like 'can' must be followed by a bare infinitive ('speak') without third-person singular '-s'."
+          },
+          {
+            id: 34, points: 2, topic: "Grammar & Syntax",
+            incorrect: "The teacher suggested to revise the chapter.",
+            acceptedAnswers: [
+              "the teacher suggested revising the chapter",
+              "the teacher suggested that we revise the chapter",
+              "the teacher suggested that they revise the chapter",
+              "the teacher suggested that students revise the chapter",
+              "the teacher suggested we revise the chapter"
+            ],
+            canonicalAnswer: "The teacher suggested revising the chapter.",
+            explanation: "Verb complementation: 'suggest' selects either a gerund-participial clause ('revising...') or a finite 'that'-clause ('that we revise...'), not a 'to'-infinitive."
+          },
+          {
+            id: 35, points: 2, topic: "Grammar & Syntax",
+            incorrect: "These information are useful.",
+            acceptedAnswers: [
+              "this information is useful",
+              "these pieces of information are useful",
+              "the information is useful"
+            ],
+            canonicalAnswer: "This information is useful.",
+            explanation: "Countability & agreement: 'information' is an uncountable (mass) noun in English, requiring the singular demonstrative 'This' and singular verb 'is'."
+          }
+        ],
+
+        // PART B - TASK 5: CLASSIFY THE EXAMPLES (Q36 - Q45, 1 pt each = 10 pts)
+        classify: {
+          wordBank: [
+            "antonymy", "synonyms", "paronyms", "polysemy",
+            "anaphora", "cataphora", "temporal deixis", "spatial deixis",
+            "indirect request", "promise"
+          ],
+          items: [
+            { id: 36, points: 1, topic: "Semantics", prompt: "wide — narrow", answer: "antonymy", explanation: "Gradable antonyms representing opposite ends of a width scale." },
+            { id: 37, points: 1, topic: "Semantics", prompt: "quick — rapid", answer: "synonyms", explanation: "Lexical items with very similar denotational meaning." },
+            { id: 38, points: 1, topic: "Semantics", prompt: "personal — personnel", answer: "paronyms", explanation: "Words similar in form/spelling/sound (often sharing a root) but differing in meaning and word class." },
+            { id: 39, points: 1, topic: "Semantics", prompt: "branch of a tree / branch of an organisation", answer: "polysemy", explanation: "Metaphorical extension connecting two related senses of the single word 'branch'." },
+            { id: 40, points: 1, topic: "Pragmatics", prompt: "Madi opened the folder. He checked every page.", answer: "anaphora", explanation: "Backward reference: 'He' refers back to the previously introduced antecedent 'Madi'." },
+            { id: 41, points: 1, topic: "Pragmatics", prompt: "Before she answered, Amina read the question again.", answer: "cataphora", explanation: "Forward reference: the pronoun 'she' appears before its full NP referent 'Amina'." },
+            { id: 42, points: 1, topic: "Pragmatics", prompt: "We will submit the report tomorrow.", answer: "temporal deixis", explanation: "'tomorrow' anchors the event in time relative to the moment of speaking." },
+            { id: 43, points: 1, topic: "Pragmatics", prompt: "Please put the chairs there.", answer: "spatial deixis", explanation: "'there' locates a place distally relative to the speaker's physical location." },
+            { id: 44, points: 1, topic: "Pragmatics", prompt: "Could you check this paragraph?", answer: "indirect request", explanation: "Interrogative form used politely to ask the listener to perform an action." },
+            { id: 45, points: 1, topic: "Pragmatics", prompt: "I will definitely return the book tonight.", answer: "promise", explanation: "A commissive speech act committing the speaker to a future action." }
+          ]
+        },
+
+        // PART B - TASK 6: BUILD THE SYNTAX ANALYSIS (Q46 - Q50, 2 pts each = 10 pts)
+        syntax: {
+          sentence: "The young lecturer answered the questions after class.",
+          tokens: ["The", "young", "lecturer", "answered", "the", "questions", "after", "class"],
+          items: [
+            { id: 46, points: 2, topic: "Grammar & Syntax", label: "Subject NP", answer: "The young lecturer", explanation: "The full Noun Phrase functioning as the grammatical subject before the main verb." },
+            { id: 47, points: 2, topic: "Grammar & Syntax", label: "Head of the subject NP", answer: "lecturer", explanation: "The core noun around which 'The' (determiner) and 'young' (modifier) are built." },
+            { id: 48, points: 2, topic: "Grammar & Syntax", label: "Predicate VP", answer: "answered the questions after class", explanation: "The entire Verb Phrase headed by 'answered', including its direct object NP and adjunct PP." },
+            { id: 49, points: 2, topic: "Grammar & Syntax", label: "Object NP", answer: "the questions", explanation: "The direct object Noun Phrase receiving the action of the transitive verb 'answered'." },
+            { id: 50, points: 2, topic: "Grammar & Syntax", label: "PP", answer: "after class", explanation: "The Prepositional Phrase headed by the preposition 'after' + NP complement 'class'." }
+          ]
+        },
+
+        // PART C - MINI-ANALYSES (Q51 - Q52, 10 pts each = 20 pts)
+        miniAnalyses: [
+          {
+            id: 51, points: 10, topic: "Grammar & Syntax",
+            title: "Task 51. Grammar and Syntax",
+            scenario: "A chatbot says that <em>The experienced manager review every application</em> is ungrammatical because <em>experienced</em> is unnecessary. Write one short paragraph that: (1) corrects the sentence; (2) names the real grammatical error; (3) identifies the subject NP and its head; (4) identifies the predicate VP and its head; and (5) explains why <em>experienced</em> is grammatically possible.",
+            rubric: [
+              { pts: 2, label: "(1) Corrects sentence: 'The experienced manager reviews every application.'", keywords: ["reviews"] },
+              { pts: 2, label: "(2) Names the real error: Subject-verb agreement (missing 3rd-person singular -s)", keywords: ["agreement", "singular", "third", "3rd", "-s", "inflection"] },
+              { pts: 2, label: "(3) Identifies Subject NP ('The experienced manager') & head ('manager')", keywords: ["manager"] },
+              { pts: 2, label: "(4) Identifies Predicate VP ('reviews every application') & head ('reviews'/'review')", keywords: ["vp", "predicate", "verb"] },
+              { pts: 2, label: "(5) Explains why 'experienced' is grammatical (attributive adjective/pre-modifier in NP)", keywords: ["adjective", "modifier", "modifies", "optional", "attributive", "np"] }
+            ],
+            modelAnswer: "The corrected sentence is <em>The experienced manager reviews every application.</em> The actual grammatical error is a subject-verb agreement mistake: because the subject is third-person singular, the present-tense verb requires the inflectional suffix <em>-s</em> (<em>reviews</em> rather than <em>review</em>). Syntactically, the subject NP is <em>The experienced manager</em> with the head noun <em>manager</em>, and the predicate VP is <em>reviews every application</em> with the head verb <em>reviews</em>. Finally, <em>experienced</em> is completely grammatical because it functions as an optional attributive adjective pre-modifying the head noun <em>manager</em> inside the noun phrase."
+          },
+          {
+            id: 52, points: 10, topic: "SLA & Interlanguage",
+            title: "Task 52. Language Acquisition and Pragmatic Feedback",
+            scenario: "Aliya understands grammar explanations and reads English articles, but she avoids speaking because she is afraid of mistakes. She says, <em>I am agree with the proposal.</em> A chatbot replies, <em>This is basic grammar. Your sentence is bad.</em> Write one short paragraph that: (1) identifies learning or acquisition in Aliya’s background; (2) distinguishes the input and missing output in the case; (3) explains how interlanguage applies; (4) corrects the sentence; and (5) rewrites the chatbot’s reply as polite, constructive feedback.",
+            rubric: [
+              { pts: 2, label: "(1) Identifies explicit learning (grammar rules) & acquisition exposure (reading)", keywords: ["learning", "acquisition", "explicit", "implicit"] },
+              { pts: 2, label: "(2) Distinguishes input (reading articles/explanations) vs. missing output (speaking)", keywords: ["input", "output"] },
+              { pts: 2, label: "(3) Explains interlanguage (systematic transitional grammar / L1 transfer / overgeneralization)", keywords: ["interlanguage", "transfer", "overgeneral", "transitional", "systematic"] },
+              { pts: 2, label: "(4) Corrects the sentence to 'I agree with the proposal.'", keywords: ["i agree with the proposal"] },
+              { pts: 2, label: "(5) Rewrites chatbot reply into polite, supportive, constructive feedback", keywords: ["polite", "clear", "verb", "try", "great", "good", "natural", "instead"] }
+            ],
+            modelAnswer: "Aliya’s background demonstrates conscious language learning through studying explicit grammar rules alongside acquisition exposure from reading English articles, though anxiety creates a high affective filter. In this case, she receives rich written input from articles, but lacks spoken output because she avoids speaking. Her error, <em>I am agree with the proposal</em>, reflects her systematic interlanguage—likely overgeneralizing auxiliary <em>be</em> patterns or transferring structures from her L1 rather than making a random slip. The corrected sentence is <em>I agree with the proposal.</em> A polite, constructive chatbot reply would be: “Your meaning is completely clear! In English, <em>agree</em> is a main verb, so we say <em>I agree with the proposal</em> without <em>am</em>. Keep practicing—mistakes are a normal step toward fluency.”"
+          }
+        ]
+      },
+
+      // ========================================================================
+      // VARIANT B: FULL 52-QUESTION PARALLEL EXAM (100 POINTS)
+      // ========================================================================
+      variantB: {
+        title: "Alike Variant B — Introduction to Linguistics (Parallel Exam)",
+        badge: "Alike Variant B",
+        mcq: [
+          {
+            id: 1, points: 2, topic: "Grammar & Syntax",
+            question: "Which statement is prescriptive?",
+            options: [
+              "Never end a sentence with a preposition in formal essays.",
+              "Many speakers use 'who' instead of 'whom' in casual speech.",
+              "Children acquire negation in predictable developmental stages.",
+              "Regional varieties differ in vowel pronunciation."
+            ],
+            answer: 0,
+            explanation: "Issuing a prohibition ('Never end a sentence with a preposition...') is prescriptive because it imposes a stylistic rule rather than describing natural usage."
+          },
+          {
+            id: 2, points: 2, topic: "Grammar & Syntax",
+            question: "What is the head of the prepositional phrase <em>across the wide river</em>?",
+            options: ["across", "wide", "river", "the"],
+            answer: 0,
+            explanation: "In a Prepositional Phrase (PP), the preposition ('across') is the syntactic head that selects the complement NP ('the wide river')."
+          },
+          {
+            id: 3, points: 2, topic: "Grammar & Syntax",
+            question: "Which group is the subject NP in <em>The exhausted athletes completed the marathon</em>?",
+            options: ["The exhausted athletes", "completed", "the marathon", "exhausted athletes completed"],
+            answer: 0,
+            explanation: "'The exhausted athletes' is the complete Noun Phrase acting as the subject of the clause."
+          },
+          {
+            id: 4, points: 2, topic: "SLA & Interlanguage",
+            question: "A learner whose native language lacks articles says <em>I bought car yesterday</em>. This is best explained by:",
+            options: ["negative transfer", "overregularization", "caregiver imitation", "hypercorrection"],
+            answer: 0,
+            explanation: "Omitting obligatory English articles because one's L1 lacks an article system is a classic example of negative L1 transfer (interference)."
+          },
+          {
+            id: 5, points: 2, topic: "SLA & Interlanguage",
+            question: "Which activity represents output for a second-language learner?",
+            options: ["reading a newspaper article", "watching a documentary with subtitles", "writing a summary of a lecture", "listening to a class discussion"],
+            answer: 2,
+            explanation: "Writing a summary requires the learner to produce language, which constitutes output; reading, watching, and listening involve receiving input."
+          },
+          {
+            id: 6, points: 2, topic: "Semantics",
+            question: "Which pair illustrates antonymy?",
+            options: ["conceal — reveal", "assist — help", "flour — flower", "pupil (student) — pupil (eye)"],
+            answer: 0,
+            explanation: "'conceal' and 'reveal' have opposite meanings (antonymy). 'assist — help' are synonyms, 'flour — flower' are homophones, and 'pupil' is homonymous/polysemous."
+          },
+          {
+            id: 7, points: 2, topic: "Pragmatics",
+            question: "In <em>Meet me here tomorrow</em>, which word shows temporal deixis?",
+            options: ["Meet", "me", "here", "tomorrow"],
+            answer: 3,
+            explanation: "'tomorrow' points to a time relative to when the utterance is spoken (temporal deixis), whereas 'here' is spatial deixis."
+          },
+          {
+            id: 8, points: 2, topic: "Pragmatics",
+            question: "<em>I promise I will send the notes tonight</em> normally functions as:",
+            options: ["a commissive speech act (promise)", "an indirect request", "a declarative verdict", "a presupposition trigger"],
+            answer: 0,
+            explanation: "By uttering 'I promise...', the speaker commits themselves to performing a future action (a commissive speech act)."
+          },
+          {
+            id: 9, points: 2, topic: "Neurolinguistics",
+            question: "Broca-type aphasia is strongly associated with difficulty in:",
+            options: ["speech production and syntactic fluency", "hearing low-frequency sounds", "visual face recognition", "musical pitch memory"],
+            answer: 0,
+            explanation: "Broca's aphasia impairs grammatical encoding and fluent speech production (often telegraphic speech), while comprehension remains relatively preserved."
+          },
+          {
+            id: 10, points: 2, topic: "Pragmatics",
+            question: "Pragmatics primarily investigates:",
+            options: ["how context contributes to meaning in communication", "the physical articulation of speech sounds", "dictionary etymologies of archaic words", "brain lateralization during reading"],
+            answer: 0,
+            explanation: "Pragmatics studies speaker intention, context-dependent interpretation (deixis, implicature), and speech acts."
+          }
+        ],
+        tf: [
+          {
+            id: 11, points: 2, topic: "Grammar & Syntax",
+            statement: "Prescriptive grammar aims to establish standard norms for 'correct' usage.",
+            answer: true,
+            explanation: "True. Prescriptive rules prescribe socially favored forms (e.g., for formal writing) rather than describing everyday spoken patterns."
+          },
+          {
+            id: 12, points: 2, topic: "Grammar & Syntax",
+            statement: "Every string of English words forms a syntactic constituent.",
+            answer: false,
+            explanation: "False. Only coherent structural units that pass constituency tests (substitution, movement, clefting) are constituents."
+          },
+          {
+            id: 13, points: 2, topic: "Grammar & Syntax",
+            statement: "In the adverb phrase <em>remarkably quickly</em>, the head is <em>quickly</em>.",
+            answer: true,
+            explanation: "True. 'quickly' is the head adverb modified by the degree adverb 'remarkably'."
+          },
+          {
+            id: 14, points: 2, topic: "Grammar & Syntax",
+            statement: "A transitive verb requires a direct object NP to complete its VP.",
+            answer: true,
+            explanation: "True. Transitive verbs (like 'analyzed' or 'completed') subcategorize for a direct object NP."
+          },
+          {
+            id: 15, points: 2, topic: "SLA & Interlanguage",
+            statement: "Comprehensible input alone guarantees native-like grammatical accuracy without any output.",
+            answer: false,
+            explanation: "False. Swain's Output Hypothesis shows that producing language pushes learners to notice gaps and process syntax deeply."
+          },
+          {
+            id: 16, points: 2, topic: "SLA & Interlanguage",
+            statement: "Fossilised forms can persist even when an L2 learner receives years of exposure.",
+            answer: true,
+            explanation: "True. Once an interlanguage rule fossilises, it becomes highly resistant to correction despite ongoing input."
+          },
+          {
+            id: 17, points: 2, topic: "SLA & Interlanguage",
+            statement: "Explicit grammar instruction is associated with conscious language learning.",
+            answer: true,
+            explanation: "True. Studying formal rules and receiving error correction reflect conscious 'learning' rather than subconscious 'acquisition'."
+          },
+          {
+            id: 18, points: 2, topic: "Semantics",
+            statement: "Denotation refers to the literal, core conceptual meaning of a word.",
+            answer: true,
+            explanation: "True. Denotation is the objective reference of a lexeme, independent of emotional connotations."
+          },
+          {
+            id: 19, points: 2, topic: "Pragmatics",
+            statement: "Anaphora occurs when a pronoun refers back to an earlier noun phrase.",
+            answer: true,
+            explanation: "True. In 'Sara dropped her phone. She picked it up', 'She' is anaphoric to 'Sara'."
+          },
+          {
+            id: 20, points: 2, topic: "Neurolinguistics",
+            statement: "For the vast majority of right-handed people, core language centers are lateralized in the left hemisphere.",
+            answer: true,
+            explanation: "True. Both Broca's area and Wernicke's area are typically located in the left cerebral hemisphere."
+          }
+        ],
+        matching: {
+          terms: [
+            { code: "A", label: "denotation" },
+            { code: "B", label: "homophony" },
+            { code: "C", label: "syntax" },
+            { code: "D", label: "comprehensible input" },
+            { code: "E", label: "affective filter" },
+            { code: "F", label: "anaphora" },
+            { code: "G", label: "Broca's area" },
+            { code: "H", label: "illocutionary act" },
+            { code: "I", label: "hypercorrection" },
+            { code: "J", label: "deixis" }
+          ],
+          items: [
+            { id: 21, points: 1, topic: "Semantics", definition: "The literal dictionary meaning of a linguistic expression", answer: "A", explanation: "Denotation is the primary, literal referent of a word." },
+            { id: 22, points: 1, topic: "Grammar & Syntax", definition: "The system of rules governing phrase and sentence structure", answer: "C", explanation: "Syntax governs how words combine into hierarchical phrases and clauses." },
+            { id: 23, points: 1, topic: "Neurolinguistics", definition: "Left frontal lobe region crucial for speech production and grammar", answer: "G", explanation: "Broca's area coordinates motor speech planning and syntactic structuring." },
+            { id: 24, points: 1, topic: "SLA & Interlanguage", definition: "Target language just slightly beyond a learner's current level (i + 1)", answer: "D", explanation: "Krashen's Comprehensible Input (i + 1) drives subconscious acquisition." },
+            { id: 25, points: 1, topic: "Pragmatics", definition: "The speaker's intended communicative function behind an utterance", answer: "H", explanation: "Illocutionary force is the intended speech act (request, warning, promise)." },
+            { id: 26, points: 1, topic: "Semantics", definition: "Two distinct words pronounced identically but spelled/defined differently", answer: "B", explanation: "Homophones share identical pronunciation (e.g., 'night' and 'knight')." },
+            { id: 27, points: 1, topic: "SLA & Interlanguage", definition: "Emotional barrier such as anxiety that blocks language acquisition", answer: "E", explanation: "A high affective filter (fear, self-consciousness) impedes input processing." },
+            { id: 28, points: 1, topic: "Pragmatics", definition: "Referring back to an entity already mentioned in discourse", answer: "F", explanation: "Anaphora maintains cohesion by linking back to a prior antecedent." },
+            { id: 29, points: 1, topic: "Pragmatics", definition: "Expressions whose meaning depends directly on speaker, time, or place", answer: "J", explanation: "Deictic expressions ('I', 'here', 'now') anchor utterances to context." },
+            { id: 30, points: 1, topic: "SLA & Interlanguage", definition: "Overapplying a perceived prestige rule into an ungrammatical context", answer: "I", explanation: "Hypercorrection occurs when speakers overextend a formal rule (e.g., 'between you and I')." }
+          ]
+        },
+        errorCorrection: [
+          {
+            id: 31, points: 2, topic: "Grammar & Syntax",
+            incorrect: "Each of the students have a textbook.",
+            acceptedAnswers: ["each of the students has a textbook"],
+            canonicalAnswer: "Each of the students has a textbook.",
+            explanation: "The head of the subject NP 'Each of the students' is the singular pronoun 'Each', requiring the singular verb 'has'."
+          },
+          {
+            id: 32, points: 2, topic: "Grammar & Syntax",
+            incorrect: "He recommended me to read this article.",
+            acceptedAnswers: [
+              "he recommended reading this article",
+              "he recommended that i read this article",
+              "he recommended i read this article"
+            ],
+            canonicalAnswer: "He recommended reading this article.",
+            explanation: "Like 'suggest', 'recommend' does not take an object + to-infinitive; use a gerund ('reading...') or a 'that'-clause."
+          },
+          {
+            id: 33, points: 2, topic: "Grammar & Syntax",
+            incorrect: "She must finishes the assignment today.",
+            acceptedAnswers: ["she must finish the assignment today"],
+            canonicalAnswer: "She must finish the assignment today.",
+            explanation: "After the modal auxiliary 'must', the main verb must appear in its base/bare infinitive form ('finish')."
+          },
+          {
+            id: 34, points: 2, topic: "Grammar & Syntax",
+            incorrect: "They discussed about the problem.",
+            acceptedAnswers: ["they discussed the problem"],
+            canonicalAnswer: "They discussed the problem.",
+            explanation: "'Discuss' is a transitive verb taking a direct object NP ('the problem') without the preposition 'about'."
+          },
+          {
+            id: 35, points: 2, topic: "Grammar & Syntax",
+            incorrect: "Many luggages were lost at the airport.",
+            acceptedAnswers: [
+              "much luggage was lost at the airport",
+              "a lot of luggage was lost at the airport",
+              "many pieces of luggage were lost at the airport",
+              "the luggage was lost at the airport"
+            ],
+            canonicalAnswer: "Much luggage was lost at the airport.",
+            explanation: "'Luggage' is a mass (uncountable) noun; it cannot take plural '-s' and takes singular agreement ('was')."
+          }
+        ],
+        classify: {
+          wordBank: [
+            "antonymy", "synonyms", "paronyms", "polysemy",
+            "anaphora", "cataphora", "temporal deixis", "spatial deixis",
+            "indirect request", "promise"
+          ],
+          items: [
+            { id: 36, points: 1, topic: "Semantics", prompt: "generous — stingy", answer: "antonymy", explanation: "Opposite meanings on a character-trait scale (antonymy)." },
+            { id: 37, points: 1, topic: "Semantics", prompt: "purchase — buy", answer: "synonyms", explanation: "Different register, same core meaning (synonyms)." },
+            { id: 38, points: 1, topic: "Semantics", prompt: "principal — principle", answer: "paronyms", explanation: "Formally similar words with distinct meanings and spellings." },
+            { id: 39, points: 1, topic: "Semantics", prompt: "head of a department / head of a bed", answer: "polysemy", explanation: "Related metaphorical senses derived from the primary body-part meaning." },
+            { id: 40, points: 1, topic: "Pragmatics", prompt: "Sara dropped her phone. She picked it up quickly.", answer: "anaphora", explanation: "'She' refers backward to 'Sara'." },
+            { id: 41, points: 1, topic: "Pragmatics", prompt: "Although he was tired, Timur finished the essay.", answer: "cataphora", explanation: "'he' precedes its coreferential antecedent 'Timur'." },
+            { id: 42, points: 1, topic: "Pragmatics", prompt: "The lecture starts now.", answer: "temporal deixis", explanation: "'now' refers to the exact time of utterance." },
+            { id: 43, points: 1, topic: "Pragmatics", prompt: "Leave your bag over there.", answer: "spatial deixis", explanation: "'there' specifies a location relative to the speaker." },
+            { id: 44, points: 1, topic: "Pragmatics", prompt: "Would you mind closing the door?", answer: "indirect request", explanation: "Polite interrogative functioning as a directive/request." },
+            { id: 45, points: 1, topic: "Pragmatics", prompt: "I will help you prepare for the test tomorrow.", answer: "promise", explanation: "Speaker commits to a future beneficial action." }
+          ]
+        },
+        syntax: {
+          sentence: "The diligent researcher analyzed the data in the lab.",
+          tokens: ["The", "diligent", "researcher", "analyzed", "the", "data", "in", "the", "lab"],
+          items: [
+            { id: 46, points: 2, topic: "Grammar & Syntax", label: "Subject NP", answer: "The diligent researcher", explanation: "The subject Noun Phrase preceding the verb 'analyzed'." },
+            { id: 47, points: 2, topic: "Grammar & Syntax", label: "Head of the subject NP", answer: "researcher", explanation: "The head noun of 'The diligent researcher'." },
+            { id: 48, points: 2, topic: "Grammar & Syntax", label: "Predicate VP", answer: "analyzed the data in the lab", explanation: "The Verb Phrase headed by 'analyzed' plus its object NP and locative PP." },
+            { id: 49, points: 2, topic: "Grammar & Syntax", label: "Object NP", answer: "the data", explanation: "The direct object NP complementing the transitive verb 'analyzed'." },
+            { id: 50, points: 2, topic: "Grammar & Syntax", label: "PP", answer: "in the lab", explanation: "The Prepositional Phrase headed by 'in' with complement NP 'the lab'." }
+          ]
+        },
+        miniAnalyses: [
+          {
+            id: 51, points: 10, topic: "Grammar & Syntax",
+            title: "Task 51. Grammar and Syntax (Variant B)",
+            scenario: "A chatbot says that <em>The talented musician play three instruments</em> is ungrammatical because <em>talented</em> is redundant. Write one short paragraph that: (1) corrects the sentence; (2) names the real grammatical error; (3) identifies the subject NP and its head; (4) identifies the predicate VP and its head; and (5) explains why <em>talented</em> is grammatically possible.",
+            rubric: [
+              { pts: 2, label: "(1) Corrects sentence: 'The talented musician plays three instruments.'", keywords: ["plays"] },
+              { pts: 2, label: "(2) Names the real error: Subject-verb agreement (missing 3rd-person singular -s)", keywords: ["agreement", "singular", "third", "3rd", "-s"] },
+              { pts: 2, label: "(3) Identifies Subject NP ('The talented musician') & head ('musician')", keywords: ["musician"] },
+              { pts: 2, label: "(4) Identifies Predicate VP ('plays three instruments') & head ('plays'/'play')", keywords: ["vp", "predicate", "verb"] },
+              { pts: 2, label: "(5) Explains why 'talented' is grammatical (attributive adjective pre-modifying noun)", keywords: ["adjective", "modifier", "modifies", "attributive", "optional"] }
+            ],
+            modelAnswer: "The corrected sentence is <em>The talented musician plays three instruments.</em> The real grammatical error is subject-verb agreement: the third-person singular subject requires the present-tense suffix <em>-s</em> on the verb <em>plays</em>. Here, the subject NP is <em>The talented musician</em> with the head noun <em>musician</em>, while the predicate VP is <em>plays three instruments</em> with the head verb <em>plays</em>. Finally, <em>talented</em> is completely grammatical because it acts as an attributive adjective pre-modifying the head noun <em>musician</em> inside the noun phrase."
+          },
+          {
+            id: 52, points: 10, topic: "SLA & Interlanguage",
+            title: "Task 52. Language Acquisition and Pragmatic Feedback (Variant B)",
+            scenario: "Daniyar memorizes vocabulary lists and watches English lectures, but avoids writing essays because he fears low grades. He writes, <em>She did not went to the library.</em> A chatbot replies, <em>Wrong tense. You clearly don't know basic English.</em> Write one short paragraph that: (1) identifies learning or acquisition in Daniyar’s background; (2) distinguishes the input and missing output in the case; (3) explains how interlanguage applies; (4) corrects the sentence; and (5) rewrites the chatbot’s reply as polite, constructive feedback.",
+            rubric: [
+              { pts: 2, label: "(1) Identifies conscious learning (vocab lists) & acquisition exposure (lectures)", keywords: ["learning", "acquisition", "explicit", "implicit"] },
+              { pts: 2, label: "(2) Distinguishes input (lectures/lists) vs. missing written output (essays)", keywords: ["input", "output"] },
+              { pts: 2, label: "(3) Explains interlanguage (double past marking / systematic transitional rule)", keywords: ["interlanguage", "double", "overgeneral", "systematic", "transitional"] },
+              { pts: 2, label: "(4) Corrects sentence to 'She did not go to the library.' (or 'She didn't go...')", keywords: ["did not go", "didn't go"] },
+              { pts: 2, label: "(5) Rewrites chatbot reply as polite, encouraging, constructive feedback", keywords: ["polite", "clear", "base", "infinitive", "great", "good", "keep", "helpful"] }
+            ],
+            modelAnswer: "Daniyar’s background combines conscious learning (memorizing vocabulary lists) with acquisition exposure (watching English lectures), though fear of evaluation raises his affective filter. He receives substantial auditory input from lectures, but lacks written output because he avoids essays. His sentence <em>She did not went to the library</em> illustrates interlanguage—specifically, a systematic double-marking of past tense on both auxiliary <em>did</em> and main verb <em>went</em>. The corrected sentence is <em>She did not go to the library.</em> A polite, constructive reply would be: “Good effort—your message is very clear! Since <em>did</em> already shows past tense, we use the base verb <em>go</em>: <em>She did not go to the library.</em> Keep writing!”"
+          }
+        ]
+      },
+
+      // ========================================================================
+      // VARIANT C: THIRD COMPLETE PARALLEL EXAM (52 Qs / 100 POINTS)
+      // ========================================================================
+      variantC: {
+        title: "Alike Variant C — Introduction to Linguistics (Parallel Exam)",
+        badge: "Alike Variant C",
+        mcq: [
+          {
+            id: 1, points: 2, topic: "Grammar & Syntax",
+            question: "Which statement reflects a descriptive approach to grammar?",
+            options: [
+              "Speakers regularly use double negatives for emphasis in several English dialects.",
+              "Do not split infinitives when writing research papers.",
+              "You must always say 'It is I' instead of 'It is me'.",
+              "Students should eliminate passive voice from every paragraph."
+            ],
+            answer: 0,
+            explanation: "Descriptive grammar documents patterns speakers actually use in real dialects without labeling them inferior or forbidden."
+          },
+          {
+            id: 2, points: 2, topic: "Grammar & Syntax",
+            question: "What is the head of the verb phrase <em>carefully examined the evidence</em>?",
+            options: ["carefully", "examined", "the", "evidence"],
+            answer: 1,
+            explanation: "The verb 'examined' is the lexical head of the Verb Phrase (VP), taking the adverbial modifier 'carefully' and direct object NP 'the evidence'."
+          },
+          {
+            id: 3, points: 2, topic: "Grammar & Syntax",
+            question: "Which group is the subject NP in <em>The newly appointed director signed the contract</em>?",
+            options: ["The newly appointed director", "signed", "the contract", "newly appointed"],
+            answer: 0,
+            explanation: "'The newly appointed director' is the complete subject Noun Phrase headed by 'director'."
+          },
+          {
+            id: 4, points: 2, topic: "SLA & Interlanguage",
+            question: "An English child says <em>two mouses</em> instead of <em>two mice</em>. This demonstrates:",
+            options: ["overregularization", "negative L1 transfer", "fossilisation", "passive imitation"],
+            answer: 0,
+            explanation: "Applying the regular plural suffix '-s' to an irregular noun ('mouse' → 'mouses') is overregularization."
+          },
+          {
+            id: 5, points: 2, topic: "SLA & Interlanguage",
+            question: "Which of the following is an example of comprehensible input?",
+            options: ["reading a graded English short story", "delivering an impromptu speech", "translating a text into English", "chatting via voice notes"],
+            answer: 0,
+            explanation: "Reading a level-appropriate story provides understandable target-language input; speaking, translating into L2, and chatting are output."
+          },
+          {
+            id: 6, points: 2, topic: "Semantics",
+            question: "Which pair contains paronyms?",
+            options: ["economic — economical", "hot — cold", "begin — start", "bank (river) — bank (finance)"],
+            answer: 0,
+            explanation: "'economic' and 'economical' share a root and similar form but have distinct meanings (paronyms)."
+          },
+          {
+            id: 7, points: 2, topic: "Pragmatics",
+            question: "In <em>We stayed there last summer</em>, which expression illustrates spatial deixis?",
+            options: ["We", "stayed", "there", "last summer"],
+            answer: 2,
+            explanation: "'there' refers to a physical place anchored to context (spatial deixis), whereas 'last summer' is temporal deixis."
+          },
+          {
+            id: 8, points: 2, topic: "Pragmatics",
+            question: "<em>It's really cold in here</em> said near an open window typically serves as:",
+            options: ["an indirect request to close the window", "a formal apology", "a commissive promise", "a metalinguistic definition"],
+            answer: 0,
+            explanation: "Although framed as a declarative statement about temperature, its pragmatic illocutionary force is an indirect request."
+          },
+          {
+            id: 9, points: 2, topic: "Neurolinguistics",
+            question: "A patient speaks fluently with intact syntax, but produces made-up words and struggles to understand questions. This profile matches:",
+            options: ["Wernicke's aphasia", "Broca's aphasia", "conduction dyslexia", "pure word deafness only"],
+            answer: 0,
+            explanation: "Fluent, grammatically structured yet semantically empty speech paired with poor comprehension is characteristic of Wernicke's aphasia."
+          },
+          {
+            id: 10, points: 2, topic: "Neurolinguistics",
+            question: "Which neuroimaging or clinical method is used in neurolinguistics to study brain-language links?",
+            options: ["analyzing aphasia lesions and ERP/fMRI brain responses", "compiling prescriptive style manuals", "counting word frequencies in novels", "reconstructing Proto-Indo-European roots"],
+            answer: 0,
+            explanation: "Neurolinguistics uses lesion studies (aphasia) and neuroimaging (fMRI, EEG/ERP) to map language processing in the brain."
+          }
+        ],
+        tf: [
+          {
+            id: 11, points: 2, topic: "Grammar & Syntax",
+            statement: "Modern linguistics treats all natural spoken dialects as rule-governed systems.",
+            answer: true,
+            explanation: "True. From a descriptive perspective, every dialect has systematic phonological and syntactic rules."
+          },
+          {
+            id: 12, points: 2, topic: "Grammar & Syntax",
+            statement: "Modifiers are obligatory in every Noun Phrase.",
+            answer: false,
+            explanation: "False. Only the head (or determiner + head for singular count nouns) is obligatory; adjectives like 'young' are optional."
+          },
+          {
+            id: 13, points: 2, topic: "Grammar & Syntax",
+            statement: "A Prepositional Phrase typically consists of a preposition head followed by a Noun Phrase.",
+            answer: true,
+            explanation: "True. For example, [PP [P after] [NP class]] or [PP [P during] [NP deployment]]."
+          },
+          {
+            id: 14, points: 2, topic: "Grammar & Syntax",
+            statement: "Subject-verb agreement in English requires matching person and number features.",
+            answer: true,
+            explanation: "True. Present-tense verbs inflect with '-s' when the subject is third-person singular."
+          },
+          {
+            id: 15, points: 2, topic: "SLA & Interlanguage",
+            statement: "Learners' errors provide valuable evidence about their current interlanguage rules.",
+            answer: true,
+            explanation: "True. Error analysis reveals systematic hypotheses learners form during L2 development."
+          },
+          {
+            id: 16, points: 2, topic: "SLA & Interlanguage",
+            statement: "Positive transfer occurs when an L1 structure matches the target L2 structure.",
+            answer: true,
+            explanation: "True. Shared grammatical or lexical features between L1 and L2 facilitate acquisition (positive transfer)."
+          },
+          {
+            id: 17, points: 2, topic: "SLA & Interlanguage",
+            statement: "High anxiety and low self-confidence lower a learner's affective filter.",
+            answer: false,
+            explanation: "False. Anxiety raises the affective filter, making it harder for comprehensible input to reach the language acquisition device."
+          },
+          {
+            id: 18, points: 2, topic: "Semantics",
+            statement: "Synonyms always have identical connotations in every context.",
+            answer: false,
+            explanation: "False. Near-synonyms (e.g., 'thrifty' vs. 'stingy', or 'slim' vs. 'skinny') often differ sharply in connotation and register."
+          },
+          {
+            id: 19, points: 2, topic: "Pragmatics",
+            statement: "Cataphora occurs when a pronoun appears before the noun phrase it identifies.",
+            answer: true,
+            explanation: "True. Example: 'When he arrived, Arman greeted everyone' ('he' points forward to 'Arman')."
+          },
+          {
+            id: 20, points: 2, topic: "Pragmatics",
+            statement: "Polite feedback softens face-threatening acts during error correction.",
+            answer: true,
+            explanation: "True. Pragmatically supportive feedback preserves the learner's positive face and keeps motivation high."
+          }
+        ],
+        matching: {
+          terms: [
+            { code: "A", label: "prescriptive grammar" },
+            { code: "B", label: "descriptive grammar" },
+            { code: "C", label: "head" },
+            { code: "D", label: "interlanguage" },
+            { code: "E", label: "input" },
+            { code: "F", label: "connotation" },
+            { code: "G", label: "cataphora" },
+            { code: "H", label: "Wernicke's area" },
+            { code: "I", label: "indirect speech act" },
+            { code: "J", label: "paronyms" }
+          ],
+          items: [
+            { id: 21, points: 1, topic: "Grammar & Syntax", definition: "Rules stating how people ought to speak or write according to standard norms", answer: "A", explanation: "Prescriptive grammar lays down normative rules of correctness." },
+            { id: 22, points: 1, topic: "Grammar & Syntax", definition: "The central word that determines the grammatical category of a phrase", answer: "C", explanation: "The head determines whether a phrase is an NP, VP, AdjP, AdvP, or PP." },
+            { id: 23, points: 1, topic: "SLA & Interlanguage", definition: "A learner's evolving, rule-governed linguistic system between L1 and L2", answer: "D", explanation: "Interlanguage is the transitional mental grammar built by L2 learners." },
+            { id: 24, points: 1, topic: "Semantics", definition: "Emotional, cultural, or stylistic associations attached to a word", answer: "F", explanation: "Connotation encompasses affective overtones beyond literal denotation." },
+            { id: 25, points: 1, topic: "Pragmatics", definition: "Forward reference where a pronoun precedes its full noun phrase", answer: "G", explanation: "Cataphora points ahead in the sentence to an upcoming referent." },
+            { id: 26, points: 1, topic: "Neurolinguistics", definition: "Left temporal lobe region essential for spoken and written comprehension", answer: "H", explanation: "Wernicke's area processes semantic comprehension of language." },
+            { id: 27, points: 1, topic: "Grammar & Syntax", definition: "Objective analysis of the patterns speakers actually produce", answer: "B", explanation: "Descriptive grammar models real linguistic competence without value judgments." },
+            { id: 28, points: 1, topic: "SLA & Interlanguage", definition: "Spoken or written target language samples encountered by a learner", answer: "E", explanation: "Input is the raw linguistic data learners hear or read." },
+            { id: 29, points: 1, topic: "Pragmatics", definition: "An utterance whose grammatical form differs from its communicative force", answer: "I", explanation: "An indirect speech act uses one sentence type (e.g., question) to perform another act (request)." },
+            { id: 30, points: 1, topic: "Semantics", definition: "Words with similar forms or roots but different meanings (e.g., historic/historical)", answer: "J", explanation: "Paronyms are formally related words easily confused by learners." }
+          ]
+        },
+        errorCorrection: [
+          {
+            id: 31, points: 2, topic: "Grammar & Syntax",
+            incorrect: "One of my friends live in Astana.",
+            acceptedAnswers: ["one of my friends lives in astana"],
+            canonicalAnswer: "One of my friends lives in Astana.",
+            explanation: "The head of the subject NP 'One of my friends' is singular 'One', requiring singular 'lives'."
+          },
+          {
+            id: 32, points: 2, topic: "Grammar & Syntax",
+            incorrect: "She suggested us to start early.",
+            acceptedAnswers: [
+              "she suggested starting early",
+              "she suggested that we start early",
+              "she suggested we start early"
+            ],
+            canonicalAnswer: "She suggested that we start early.",
+            explanation: "'Suggest' cannot take an indirect object + infinitive (*suggested us to start); use a 'that'-clause or gerund."
+          },
+          {
+            id: 33, points: 2, topic: "Grammar & Syntax",
+            incorrect: "We need more advices before deciding.",
+            acceptedAnswers: [
+              "we need more advice before deciding",
+              "we need more pieces of advice before deciding"
+            ],
+            canonicalAnswer: "We need more advice before deciding.",
+            explanation: "'Advice' is an uncountable noun in English and does not take plural '-s'."
+          },
+          {
+            id: 34, points: 2, topic: "Grammar & Syntax",
+            incorrect: "He can writes code very fast.",
+            acceptedAnswers: ["he can write code very fast"],
+            canonicalAnswer: "He can write code very fast.",
+            explanation: "Modal verb 'can' requires the bare infinitive 'write', not inflected 'writes'."
+          },
+          {
+            id: 35, points: 2, topic: "Grammar & Syntax",
+            incorrect: "I look forward to meet you soon.",
+            acceptedAnswers: ["i look forward to meeting you soon"],
+            canonicalAnswer: "I look forward to meeting you soon.",
+            explanation: "In 'look forward to', 'to' is a preposition and therefore takes a gerund-participle complement ('meeting')."
+          }
+        ],
+        classify: {
+          wordBank: [
+            "antonymy", "synonyms", "paronyms", "polysemy",
+            "anaphora", "cataphora", "temporal deixis", "spatial deixis",
+            "indirect request", "promise"
+          ],
+          items: [
+            { id: 36, points: 1, topic: "Semantics", prompt: "expand — contract", answer: "antonymy", explanation: "Opposite processes (antonymy)." },
+            { id: 37, points: 1, topic: "Semantics", prompt: "essential — vital", answer: "synonyms", explanation: "Close equivalents in meaning (synonyms)." },
+            { id: 38, points: 1, topic: "Semantics", prompt: "affect — effect", answer: "paronyms", explanation: "Similar pronunciation/spelling with distinct grammatical roles and meanings." },
+            { id: 39, points: 1, topic: "Semantics", prompt: "foot of a mountain / foot of a person", answer: "polysemy", explanation: "Related senses sharing a spatial base-part metaphor." },
+            { id: 40, points: 1, topic: "Pragmatics", prompt: "The engineers tested the bridge. They approved it.", answer: "anaphora", explanation: "'They' refers back to 'The engineers'." },
+            { id: 41, points: 1, topic: "Pragmatics", prompt: "If you see him, tell Nurlan to call me.", answer: "cataphora", explanation: "'him' refers forward to 'Nurlan'." },
+            { id: 42, points: 1, topic: "Pragmatics", prompt: "We discussed that topic yesterday.", answer: "temporal deixis", explanation: "'yesterday' locates time relative to the utterance date." },
+            { id: 43, points: 1, topic: "Pragmatics", prompt: "Come sit here beside me.", answer: "spatial deixis", explanation: "'here' indicates proximity to the speaker." },
+            { id: 44, points: 1, topic: "Pragmatics", prompt: "Can you send me the slides after class?", answer: "indirect request", explanation: "Question form functioning pragmatically as a polite request." },
+            { id: 45, points: 1, topic: "Pragmatics", prompt: "I guarantee I will finish my section by Friday.", answer: "promise", explanation: "Commissive speech act binding the speaker to a deadline." }
+          ]
+        },
+        syntax: {
+          sentence: "A senior engineer solved the bug during deployment.",
+          tokens: ["A", "senior", "engineer", "solved", "the", "bug", "during", "deployment"],
+          items: [
+            { id: 46, points: 2, topic: "Grammar & Syntax", label: "Subject NP", answer: "A senior engineer", explanation: "The Noun Phrase functioning as the grammatical subject." },
+            { id: 47, points: 2, topic: "Grammar & Syntax", label: "Head of the subject NP", answer: "engineer", explanation: "The head noun of 'A senior engineer'." },
+            { id: 48, points: 2, topic: "Grammar & Syntax", label: "Predicate VP", answer: "solved the bug during deployment", explanation: "The Verb Phrase headed by 'solved' with object NP and temporal PP." },
+            { id: 49, points: 2, topic: "Grammar & Syntax", label: "Object NP", answer: "the bug", explanation: "The direct object NP receiving the action of 'solved'." },
+            { id: 50, points: 2, topic: "Grammar & Syntax", label: "PP", answer: "during deployment", explanation: "The Prepositional Phrase headed by 'during' + NP 'deployment'." }
+          ]
+        },
+        miniAnalyses: [
+          {
+            id: 51, points: 10, topic: "Grammar & Syntax",
+            title: "Task 51. Grammar and Syntax (Variant C)",
+            scenario: "A chatbot claims that <em>The dedicated scientist publish new findings</em> is ungrammatical because <em>dedicated</em> is unnecessary. Write one short paragraph that: (1) corrects the sentence; (2) names the real grammatical error; (3) identifies the subject NP and its head; (4) identifies the predicate VP and its head; and (5) explains why <em>dedicated</em> is grammatically possible.",
+            rubric: [
+              { pts: 2, label: "(1) Corrects sentence: 'The dedicated scientist publishes new findings.'", keywords: ["publishes"] },
+              { pts: 2, label: "(2) Names the real error: Subject-verb agreement (missing 3rd-person singular -es/-s)", keywords: ["agreement", "singular", "third", "3rd", "-es", "-s"] },
+              { pts: 2, label: "(3) Identifies Subject NP ('The dedicated scientist') & head ('scientist')", keywords: ["scientist"] },
+              { pts: 2, label: "(4) Identifies Predicate VP ('publishes new findings') & head ('publishes'/'publish')", keywords: ["vp", "predicate", "verb"] },
+              { pts: 2, label: "(5) Explains why 'dedicated' is grammatical (attributive adjective pre-modifying noun)", keywords: ["adjective", "modifier", "modifies", "attributive", "optional"] }
+            ],
+            modelAnswer: "The corrected sentence is <em>The dedicated scientist publishes new findings.</em> The actual grammatical error is subject-verb agreement: the third-person singular subject requires the present-tense suffix <em>-es</em> on <em>publishes</em>. Syntactically, the subject NP is <em>The dedicated scientist</em> with the head noun <em>scientist</em>, and the predicate VP is <em>publishes new findings</em> with the head verb <em>publishes</em>. Finally, <em>dedicated</em> is completely grammatical because it serves as an optional attributive adjective pre-modifying the head noun <em>scientist</em>."
+          },
+          {
+            id: 52, points: 10, topic: "SLA & Interlanguage",
+            title: "Task 52. Language Acquisition and Pragmatic Feedback (Variant C)",
+            scenario: "Madina studies textbook grammar charts and listens to English podcasts, but avoids group discussions because she is embarrassed by her accent. She says, <em>He explained me the rule yesterday.</em> A chatbot replies, <em>That sounds unnatural and wrong.</em> Write one short paragraph that: (1) identifies learning or acquisition in Madina’s background; (2) distinguishes the input and missing output in the case; (3) explains how interlanguage applies; (4) corrects the sentence; and (5) rewrites the chatbot’s reply as polite, constructive feedback.",
+            rubric: [
+              { pts: 2, label: "(1) Identifies conscious learning (grammar charts) & acquisition exposure (podcasts)", keywords: ["learning", "acquisition", "explicit", "implicit"] },
+              { pts: 2, label: "(2) Distinguishes input (podcasts/charts) vs. missing spoken output (discussions)", keywords: ["input", "output"] },
+              { pts: 2, label: "(3) Explains interlanguage (L1 transfer / overgeneralizing double-object dative)", keywords: ["interlanguage", "transfer", "overgeneral", "dative", "systematic"] },
+              { pts: 2, label: "(4) Corrects sentence to 'He explained the rule to me yesterday.'", keywords: ["explained the rule to me", "explained to me the rule"] },
+              { pts: 2, label: "(5) Rewrites chatbot reply as polite, supportive, constructive feedback", keywords: ["polite", "clear", "to me", "great", "good", "keep", "helpful"] }
+            ],
+            modelAnswer: "Madina’s background shows conscious learning through studying grammar charts alongside acquisition exposure from listening to English podcasts, while embarrassment creates a high affective filter. She receives plentiful auditory input from podcasts, but lacks interactive spoken output because she avoids discussions. Her sentence <em>He explained me the rule yesterday</em> reflects her interlanguage—overgeneralizing double-object verb patterns (like <em>tell me</em>) or transferring L1 syntax to <em>explain</em>. The corrected sentence is <em>He explained the rule to me yesterday.</em> A polite, constructive reply would be: “Your meaning is super clear! With the verb <em>explain</em>, we add <em>to</em> before the person: <em>He explained the rule to me yesterday.</em> Keep joining discussions—you're doing great!”"
+          }
+        ]
+      }
+    };
+
+    /**
+     * ============================================================================
+     * APPLICATION STATE & PERSISTENCE (localStorage)
+     * ============================================================================
+     */
+    const STORAGE_KEY = "linguistics_mock_exam_v1";
+
+    let state = {
+      activeSetKey: "original", // 'original' | 'variantB' | 'variantC' | 'dynamic'
+      dynamicExam: null,        // Stores generated 52-Q mixed exam when activeSetKey === 'dynamic'
+      practiceMode: "study",    // 'study' | 'exam'
+      filter: "all",
+      darkMode: false,
+      studentName: "",
+      studentGroup: "",
+      // Answers keyed by setKey -> questionId -> user value
+      answers: {
+        original: {},
+        variantB: {},
+        variantC: {},
+        dynamic: {}
+      },
+      // Checked/Revealed status keyed by setKey -> questionId -> boolean
+      checked: {
+        original: {},
+        variantB: {},
+        variantC: {},
+        dynamic: {}
+      },
+      // Part C rubric self-check arrays keyed by setKey -> qId -> [bool, bool, bool, bool, bool]
+      rubrics: {
+        original: { 51: [false, false, false, false, false], 52: [false, false, false, false, false] },
+        variantB: { 51: [false, false, false, false, false], 52: [false, false, false, false, false] },
+        variantC: { 51: [false, false, false, false, false], 52: [false, false, false, false, false] },
+        dynamic:  { 51: [false, false, false, false, false], 52: [false, false, false, false, false] }
+      },
+      examSubmitted: {
+        original: false,
+        variantB: false,
+        variantC: false,
+        dynamic: false
+      },
+      history: [],
+      timerSeconds: 75 * 60,
+      timerRunning: false
+    };
+
+    let timerInterval = null;
+    let activeSyntaxTargetId = 46; // Default active input box for click-token syntax builder
+
+    // Load saved state safely
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            answers: { ...state.answers, ...(parsed.answers || {}) },
+            checked: { ...state.checked, ...(parsed.checked || {}) },
+            rubrics: { ...state.rubrics, ...(parsed.rubrics || {}) },
+            examSubmitted: { ...state.examSubmitted, ...(parsed.examSubmitted || {}) },
+            timerRunning: false // Always pause timer on page reload
+          };
+        }
+      } catch (e) {
+        console.warn("Could not load state from localStorage:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not save state:", e);
+      }
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const colors = type === "success"
+        ? "bg-emerald-600 text-white"
+        : type === "warning"
+        ? "bg-amber-600 text-white"
+        : "bg-slate-900 dark:bg-slate-800 text-white border border-slate-700";
+      el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    /**
+     * ============================================================================
+     * DYNAMIC ALIKE QUESTION GENERATOR (MIXES ALL 52 SLOTS ACROSS VARIANTS)
+     * ============================================================================
+     */
+    function generateDynamicAlikeTest() {
+      const sources = [EXAM_DATA.original, EXAM_DATA.variantB, EXAM_DATA.variantC];
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      // Shuffle helper
+      const shuffle = (list) => {
+        const copy = [...list];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+
+      // Mix MCQs (Q1-10) & shuffle option order while tracking correct answer
+      const mixedMcq = Array.from({ length: 10 }, (_, idx) => {
+        const chosen = JSON.parse(JSON.stringify(pick(sources).mcq[idx]));
+        const correctText = chosen.options[chosen.answer];
+        chosen.options = shuffle(chosen.options);
+        chosen.answer = chosen.options.indexOf(correctText);
+        return chosen;
+      });
+
+      // Mix T/F (Q11-20)
+      const mixedTf = Array.from({ length: 10 }, (_, idx) => {
+        return JSON.parse(JSON.stringify(pick(sources).tf[idx]));
+      });
+
+      // Pick a cohesive Matching set (Q21-30) and shuffle definition presentation order while keeping IDs 21-30
+      const chosenMatchingSource = JSON.parse(JSON.stringify(pick(sources).matching));
+      const shuffledMatchingItems = shuffle(chosenMatchingSource.items).map((item, idx) => ({
+        ...item,
+        id: 21 + idx
+      }));
+
+      // Mix Error Correction (Q31-35)
+      const mixedError = Array.from({ length: 5 }, (_, idx) => {
+        return JSON.parse(JSON.stringify(pick(sources).errorCorrection[idx]));
+      });
+
+      // Mix Classify Examples (Q36-45) across all 3 variants for each of the 10 categories
+      const mixedClassifyItems = Array.from({ length: 10 }, (_, idx) => {
+        return JSON.parse(JSON.stringify(pick(sources).classify.items[idx]));
+      });
+
+      // Pick one complete Syntax Analysis sentence (Q46-50)
+      const chosenSyntax = JSON.parse(JSON.stringify(pick(sources).syntax));
+
+      // Mix Part C Mini-Analyses (Q51 & Q52) independently
+      const mixedMini = [
+        JSON.parse(JSON.stringify(pick(sources).miniAnalyses[0])),
+        JSON.parse(JSON.stringify(pick(sources).miniAnalyses[1]))
+      ];
+
+      state.dynamicExam = {
+        title: `Generated Alike Practice Exam #${Math.floor(100 + Math.random() * 900)}`,
+        badge: "Dynamic Alike Test",
+        mcq: mixedMcq,
+        tf: mixedTf,
+        matching: {
+          terms: chosenMatchingSource.terms,
+          items: shuffledMatchingItems
+        },
+        errorCorrection: mixedError,
+        classify: {
+          wordBank: EXAM_DATA.original.classify.wordBank,
+          items: mixedClassifyItems
+        },
+        syntax: chosenSyntax,
+        miniAnalyses: mixedMini
+      };
+
+      // Reset answers for fresh dynamic exam
+      state.answers.dynamic = {};
+      state.checked.dynamic = {};
+      state.rubrics.dynamic = { 51: [false, false, false, false, false], 52: [false, false, false, false, false] };
+      state.examSubmitted.dynamic = false;
+      state.activeSetKey = "dynamic";
+
+      if (state.practiceMode === "exam") {
+        resetTimer();
+        startTimer();
+      }
+
+      saveState();
+      renderAll();
+      showToast("🎲 Generated a brand-new 52-question Alike Exam!", "success");
+    }
+
+    function getActiveExam() {
+      if (state.activeSetKey === "dynamic") {
+        if (!state.dynamicExam) {
+          generateDynamicAlikeTest();
+        }
+        return state.dynamicExam;
+      }
+      return EXAM_DATA[state.activeSetKey] || EXAM_DATA.original;
+    }
+
+    /**
+     * ============================================================================
+     * NORMALIZATION & GRADING ENGINE (100 POINTS TOTAL)
+     * ============================================================================
+     */
+    function normalizeText(str) {
+      if (!str) return "";
+      return str
+        .toString()
+        .toLowerCase()
+        .trim()
+        .replace(/[.?!,;:'"()\[\]]+/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    function gradeQuestion(exam, qId) {
+      const setKey = state.activeSetKey;
+      const userAns = state.answers[setKey]?.[qId];
+
+      // Q1 - Q10: MCQ (2 pts)
+      if (qId >= 1 && qId <= 10) {
+        const q = exam.mcq.find(x => x.id === qId);
+        const answered = userAns !== undefined && userAns !== null;
+        const correct = answered && Number(userAns) === q.answer;
+        return { answered, correct, earned: correct ? 2 : 0, max: 2, topic: q.topic, explanation: q.explanation, correctDisplay: `${String.fromCharCode(65 + q.answer)}. ${q.options[q.answer]}` };
+      }
+
+      // Q11 - Q20: True/False (2 pts)
+      if (qId >= 11 && qId <= 20) {
+        const q = exam.tf.find(x => x.id === qId);
+        const answered = userAns === true || userAns === false;
+        const correct = answered && userAns === q.answer;
+        return { answered, correct, earned: correct ? 2 : 0, max: 2, topic: q.topic, explanation: q.explanation, correctDisplay: q.answer ? "True (T)" : "False (F)" };
+      }
+
+      // Q21 - Q30: Matching (1 pt)
+      if (qId >= 21 && qId <= 30) {
+        const q = exam.matching.items.find(x => x.id === qId);
+        const answered = Boolean(userAns);
+        const correct = answered && userAns === q.answer;
+        const termObj = exam.matching.terms.find(t => t.code === q.answer);
+        return { answered, correct, earned: correct ? 1 : 0, max: 1, topic: q.topic, explanation: q.explanation, correctDisplay: `${q.answer}) ${termObj ? termObj.label : ""}` };
+      }
+
+      // Q31 - Q35: Error Correction (2 pts)
+      if (qId >= 31 && qId <= 35) {
+        const q = exam.errorCorrection.find(x => x.id === qId);
+        const normUser = normalizeText(userAns);
+        const answered = normUser.length > 0;
+        const correct = answered && q.acceptedAnswers.some(acc => normalizeText(acc) === normUser);
+        return { answered, correct, earned: correct ? 2 : 0, max: 2, topic: q.topic, explanation: q.explanation, correctDisplay: q.canonicalAnswer };
+      }
+
+      // Q36 - Q45: Classify Examples (1 pt)
+      if (qId >= 36 && qId <= 45) {
+        const q = exam.classify.items.find(x => x.id === qId);
+        const answered = Boolean(userAns);
+        const correct = answered && normalizeText(userAns) === normalizeText(q.answer);
+        return { answered, correct, earned: correct ? 1 : 0, max: 1, topic: q.topic, explanation: q.explanation, correctDisplay: q.answer };
+      }
+
+      // Q46 - Q50: Syntax Analysis (2 pts)
+      if (qId >= 46 && qId <= 50) {
+        const q = exam.syntax.items.find(x => x.id === qId);
+        const normUser = normalizeText(userAns);
+        const answered = normUser.length > 0;
+        const correct = answered && normUser === normalizeText(q.answer);
+        return { answered, correct, earned: correct ? 2 : 0, max: 2, topic: q.topic, explanation: q.explanation, correctDisplay: q.answer };
+      }
+
+      // Q51 - Q52: Part C Mini-Analyses (10 pts = 5 rubric items x 2 pts)
+      if (qId === 51 || qId === 52) {
+        const q = exam.miniAnalyses.find(x => x.id === qId);
+        const text = (userAns || "").trim();
+        const rubricChecks = state.rubrics[setKey]?.[qId] || [false, false, false, false, false];
+        const checkedCount = rubricChecks.filter(Boolean).length;
+        const earned = checkedCount * 2;
+        const answered = text.length > 10 || checkedCount > 0;
+        return { answered, correct: earned >= 8, earned, max: 10, topic: q.topic, explanation: q.modelAnswer, correctDisplay: "See 10/10 Model Paragraph below" };
+      }
+
+      return { answered: false, correct: false, earned: 0, max: 0, topic: "", explanation: "", correctDisplay: "" };
+    }
+
+    function calculateFullScore() {
+      const exam = getActiveExam();
+      let partA = 0, partB = 0, partC = 0, answeredCount = 0;
+
+      for (let id = 1; id <= 52; id++) {
+        const res = gradeQuestion(exam, id);
+        if (res.answered) answeredCount++;
+        // In Study Mode, count earned points immediately; in Exam Mode, count once submitted (or live if checked)
+        const shouldCount = state.practiceMode === "study" || state.examSubmitted[state.activeSetKey];
+        if (shouldCount) {
+          if (id <= 20) partA += res.earned;
+          else if (id <= 50) partB += res.earned;
+          else partC += res.earned;
+        }
+      }
+
+      return { partA, partB, partC, total: partA + partB + partC, answeredCount };
+    }
+
+    /**
+     * ============================================================================
+     * INTERACTION HANDLERS
+     * ============================================================================
+     */
+    function setAnswer(qId, value, autoCheckInStudy = false) {
+      const setKey = state.activeSetKey;
+      state.answers[setKey][qId] = value;
+
+      // Auto-suggest rubric checkboxes for Part C based on keyword detection if user hasn't manually checked
+      if ((qId === 51 || qId === 52) && typeof value === "string") {
+        const exam = getActiveExam();
+        const task = exam.miniAnalyses.find(x => x.id === qId);
+        const lower = value.toLowerCase();
+        if (task) {
+          state.rubrics[setKey][qId] = task.rubric.map(r =>
+            r.keywords.some(kw => lower.includes(kw.toLowerCase()))
+          );
+        }
+      }
+
+      if (autoCheckInStudy && state.practiceMode === "study") {
+        state.checked[setKey][qId] = true;
+      }
+
+      saveState();
+      updateScoresAndNav();
+      if (autoCheckInStudy && state.practiceMode === "study") {
+        renderAll();
+      } else if (qId === 51 || qId === 52) {
+        updatePartCRubricUI(qId);
+      }
+    }
+
+    function toggleCheckQuestion(qId) {
+      const setKey = state.activeSetKey;
+      state.checked[setKey][qId] = !state.checked[setKey][qId];
+      saveState();
+      renderAll();
+    }
+
+    function toggleRubricCriterion(qId, idx) {
+      const setKey = state.activeSetKey;
+      if (!state.rubrics[setKey][qId]) {
+        state.rubrics[setKey][qId] = [false, false, false, false, false];
+      }
+      state.rubrics[setKey][qId][idx] = !state.rubrics[setKey][qId][idx];
+      saveState();
+      updateScoresAndNav();
+      updatePartCRubricUI(qId);
+    }
+
+    function updatePartCRubricUI(qId) {
+      const setKey = state.activeSetKey;
+      const checks = state.rubrics[setKey]?.[qId] || [false, false, false, false, false];
+      const score = checks.filter(Boolean).length * 2;
+      const badge = document.getElementById(`rubric-score-${qId}`);
+      if (badge) badge.textContent = `${score} / 10 pts`;
+
+      checks.forEach((val, idx) => {
+        const cb = document.getElementById(`rubric-cb-${qId}-${idx}`);
+        if (cb) cb.checked = val;
+      });
+    }
+
+    function appendSyntaxToken(token) {
+      const targetId = activeSyntaxTargetId || 46;
+      const setKey = state.activeSetKey;
+      const current = (state.answers[setKey][targetId] || "").trim();
+      const updated = current ? `${current} ${token}` : token;
+      state.answers[setKey][targetId] = updated;
+      const inputEl = document.getElementById(`syntax-input-${targetId}`);
+      if (inputEl) inputEl.value = updated;
+      saveState();
+      updateScoresAndNav();
+    }
+
+    function setActiveSyntaxBox(qId) {
+      activeSyntaxTargetId = qId;
+      document.querySelectorAll(".syntax-box-wrapper").forEach(el => {
+        el.classList.remove("ring-2", "ring-brand-500", "bg-brand-50/40", "dark:bg-brand-950/30");
+      });
+      const activeEl = document.getElementById(`syntax-wrap-${qId}`);
+      if (activeEl) {
+        activeEl.classList.add("ring-2", "ring-brand-500", "bg-brand-50/40", "dark:bg-brand-950/30");
+      }
+    }
+
+    function clearSyntaxBox(qId) {
+      const setKey = state.activeSetKey;
+      state.answers[setKey][qId] = "";
+      const inputEl = document.getElementById(`syntax-input-${qId}`);
+      if (inputEl) inputEl.value = "";
+      saveState();
+      updateScoresAndNav();
+    }
+
+    function selectExamSet(setKey) {
+      state.activeSetKey = setKey;
+      if (setKey === "dynamic" && !state.dynamicExam) {
+        generateDynamicAlikeTest();
+        return;
+      }
+      saveState();
+      renderAll();
+      showToast(`Switched to ${getActiveExam().badge}`);
+    }
+
+    function setPracticeMode(mode) {
+      state.practiceMode = mode;
+      const timerBox = document.getElementById("timer-box");
+      if (mode === "exam") {
+        timerBox.classList.remove("hidden");
+        timerBox.classList.add("flex");
+        if (!state.timerRunning && !state.examSubmitted[state.activeSetKey]) {
+          startTimer();
+        }
+        showToast("Exam Mode active: 75-minute timer started. Answers hidden until submit.");
+      } else {
+        pauseTimer();
+        timerBox.classList.add("hidden");
+        timerBox.classList.remove("flex");
+        showToast("Study Mode active: Instant Check & explanations enabled.");
+      }
+      saveState();
+      renderAll();
+    }
+
+    function applyFilter(filterVal) {
+      state.filter = filterVal;
+      document.getElementById("topic-filter").value = filterVal;
+      renderAll();
+    }
+
+    function submitFullExam() {
+      const setKey = state.activeSetKey;
+      state.examSubmitted[setKey] = true;
+      for (let i = 1; i <= 52; i++) {
+        state.checked[setKey][i] = true;
+      }
+      pauseTimer();
+
+      const scores = calculateFullScore();
+      const exam = getActiveExam();
+      state.history.unshift({
+        date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        examName: exam.badge,
+        total: scores.total,
+        breakdown: `A:${scores.partA} B:${scores.partB} C:${scores.partC}`
+      });
+      if (state.history.length > 8) state.history.pop();
+
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast(`Exam Graded! Total Score: ${scores.total} / 100`, "success");
+    }
+
+    function confirmClearProgress() {
+      document.getElementById("reset-modal").classList.remove("hidden");
+    }
+    function closeResetModal() {
+      document.getElementById("reset-modal").classList.add("hidden");
+    }
+    function executeClearProgress() {
+      const setKey = state.activeSetKey;
+      state.answers[setKey] = {};
+      state.checked[setKey] = {};
+      state.rubrics[setKey] = { 51: [false, false, false, false, false], 52: [false, false, false, false, false] };
+      state.examSubmitted[setKey] = false;
+      if (state.practiceMode === "exam") {
+        resetTimer();
+      }
+      closeResetModal();
+      saveState();
+      renderAll();
+      showToast("Answers cleared for current exam set.", "warning");
+    }
+
+    function clearAttemptHistory() {
+      state.history = [];
+      saveState();
+      renderHistory();
+    }
+
+    function saveStudentMeta() {
+      state.studentName = document.getElementById("student-name-input").value;
+      state.studentGroup = document.getElementById("student-group-input").value;
+      saveState();
+    }
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      document.documentElement.classList.toggle("dark", state.darkMode);
+      document.getElementById("theme-icon").textContent = state.darkMode ? "☀️" : "🌙";
+      saveState();
+    }
+
+    /**
+     * ============================================================================
+     * 75-MINUTE EXAM COUNTDOWN TIMER
+     * ============================================================================
+     */
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateTimerDisplay() {
+      const disp = document.getElementById("timer-display");
+      const box = document.getElementById("timer-box");
+      disp.textContent = formatTime(state.timerSeconds);
+      if (state.timerSeconds <= 300) {
+        box.classList.add("timer-warning", "border-rose-400", "text-rose-700");
+      } else {
+        box.classList.remove("timer-warning", "border-rose-400", "text-rose-700");
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      state.timerRunning = true;
+      document.getElementById("btn-timer-toggle").textContent = "Pause";
+      timerInterval = setInterval(() => {
+        if (state.timerSeconds > 0) {
+          state.timerSeconds--;
+          updateTimerDisplay();
+          if (state.timerSeconds % 15 === 0) saveState();
+        } else {
+          pauseTimer();
+          submitFullExam();
+          showToast("Time's up! Exam automatically submitted.", "warning");
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      state.timerRunning = false;
+      if (timerInterval) clearInterval(timerInterval);
+      const btn = document.getElementById("btn-timer-toggle");
+      if (btn) btn.textContent = "Resume";
+    }
+
+    function toggleTimer() {
+      if (state.timerRunning) pauseTimer();
+      else startTimer();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      state.timerSeconds = 75 * 60;
+      updateTimerDisplay();
+      if (state.practiceMode === "exam") startTimer();
+    }
+
+    /**
+     * ============================================================================
+     * FILTER VISIBILITY LOGIC
+     * ============================================================================
+     */
+    function shouldShowQuestion(qId, topic, exam) {
+      const f = state.filter;
+      if (f === "all") return true;
+      if (f === "partA") return qId >= 1 && qId <= 20;
+      if (f === "partB_match") return (qId >= 21 && qId <= 30) || (qId >= 36 && qId <= 45);
+      if (f === "partB_syntax") return (qId >= 31 && qId <= 35) || (qId >= 46 && qId <= 50);
+      if (f === "partC") return qId === 51 || qId === 52;
+      if (f === "incorrect") {
+        const res = gradeQuestion(exam, qId);
+        return !res.correct;
+      }
+      return topic === f;
+    }
+
+    function isFeedbackVisible(qId) {
+      const setKey = state.activeSetKey;
+      if (state.examSubmitted[setKey]) return true;
+      if (state.practiceMode === "study" && state.checked[setKey]?.[qId]) return true;
+      return false;
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING ENGINE
+     * ============================================================================
+     */
+    function renderAll() {
+      const exam = getActiveExam();
+      const setKey = state.activeSetKey;
+
+      // Sync Theme & Header Controls
+      document.documentElement.classList.toggle("dark", state.darkMode);
+      document.getElementById("theme-icon").textContent = state.darkMode ? "☀️" : "🌙";
+      document.getElementById("exam-badge").textContent = exam.badge;
+      document.getElementById("exam-title-heading").textContent = exam.title;
+      document.getElementById("student-name-input").value = state.studentName || "";
+      document.getElementById("student-group-input").value = state.studentGroup || "";
+
+      // Highlight Active Exam Set Button
+      document.querySelectorAll(".set-btn").forEach(btn => {
+        const key = btn.getAttribute("data-set");
+        if (key === setKey && key !== "dynamic") {
+          btn.className = "set-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-brand-600 text-white border-brand-600 shadow-sm";
+        } else if (key !== "dynamic") {
+          btn.className = "set-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-brand-400";
+        }
+      });
+
+      // Highlight Mode Buttons
+      const btnStudy = document.getElementById("btn-mode-study");
+      const btnExam = document.getElementById("btn-mode-exam");
+      if (state.practiceMode === "study") {
+        btnStudy.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-sm";
+        btnExam.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900";
+      } else {
+        btnExam.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-sm";
+        btnStudy.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900";
+      }
+
+      // Exam Results Banner
+      const banner = document.getElementById("exam-results-banner");
+      if (state.examSubmitted[setKey]) {
+        const s = calculateFullScore();
+        banner.classList.remove("hidden");
+        document.getElementById("banner-total-score").textContent = s.total;
+        document.getElementById("banner-breakdown").textContent = `Part A: ${s.partA}/40 pts • Part B: ${s.partB}/40 pts • Part C: ${s.partC}/20 pts`;
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      // Render Exam Body
+      const body = document.getElementById("exam-body");
+      let html = "";
+
+      // ---------------- PART A ----------------
+      const visibleMcq = exam.mcq.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+      const visibleTf = exam.tf.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+
+      if (visibleMcq.length > 0 || visibleTf.length > 0) {
+        html += `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-brand-500 pb-2">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                Part A. Knowledge Check — 40 points
+              </h2>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">20 Questions × 2 pts</span>
+            </div>
+        `;
+
+        if (visibleMcq.length > 0) {
+          html += `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-5">
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">Task 1. Multiple Choice — 20 points</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Choose the best answer. Each question is worth 2 points.</p>
+              </div>
+              <div class="space-y-5">
+                ${visibleMcq.map(q => renderMcqCard(q, exam)).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        if (visibleTf.length > 0) {
+          html += `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">Task 2. True or False — 20 points</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Select T (True) or F (False). Each statement is worth 2 points.</p>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${visibleTf.map(q => renderTfRow(q, exam)).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        html += `</div>`;
+      }
+
+      // ---------------- PART B ----------------
+      const visibleMatch = exam.matching.items.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+      const visibleError = exam.errorCorrection.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+      const visibleClassify = exam.classify.items.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+      const visibleSyntax = exam.syntax.items.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+
+      if (visibleMatch.length > 0 || visibleError.length > 0 || visibleClassify.length > 0 || visibleSyntax.length > 0) {
+        html += `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-indigo-500 pb-2">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                Part B. Application Tasks — 40 points
+              </h2>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Tasks 3–6</span>
+            </div>
+        `;
+
+        // Task 3: Matching
+        if (visibleMatch.length > 0) {
+          html += `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">Task 3. Match the Terms — 10 points</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Match terms A–J with definitions 21–30. Each answer is worth 1 point.</p>
+              </div>
+              <!-- Terms Reference Pill Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                ${exam.matching.terms.map(t => `
+                  <div class="text-xs px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <span class="font-bold text-brand-600 dark:text-brand-400">${t.code}.</span> ${t.label}
+                  </div>
+                `).join("")}
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${visibleMatch.map(item => renderMatchingRow(item, exam)).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        // Task 4: Error Correction
+        if (visibleError.length > 0) {
+          html += `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">Task 4. Correct the Error — 10 points</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Rewrite each sentence grammatically. Each answer is worth 2 points.</p>
+              </div>
+              <div class="space-y-4">
+                ${visibleError.map(item => renderErrorCorrectionCard(item, exam)).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        // Task 5: Classify the Examples
+        if (visibleClassify.length > 0) {
+          html += `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+              <div>
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">Task 5. Classify the Examples — 10 points</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Choose one term from the word bank for each example. Each answer is worth 1 point.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                ${exam.classify.wordBank.map(w => `
+                  <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                    ${w}
+                  </span>
+                `).join("")}
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${visibleClassify.map(item => renderClassifyRow(item, exam)).join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        // Task 6: Build the Syntax Analysis
+        if (visibleSyntax.length > 0) {
+          html += renderSyntaxTask(exam, visibleSyntax);
+        }
+
+        html += `</div>`;
+      }
+
+      // ---------------- PART C ----------------
+      const visibleMini = exam.miniAnalyses.filter(q => shouldShowQuestion(q.id, q.topic, exam));
+      if (visibleMini.length > 0) {
+        html += `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-purple-500 pb-2">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                Part C. Two Mini-Analyses — 20 points
+              </h2>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300">2 Cases × 10 pts</span>
+            </div>
+            <div class="space-y-5">
+              ${visibleMini.map(task => renderMiniAnalysisCard(task, exam)).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      if (html === "") {
+        html = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+            <p class="text-base font-bold text-slate-700 dark:text-slate-200">No questions match the current filter.</p>
+            <button onclick="applyFilter('all')" class="mt-3 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">
+              Reset Filter to All 52 Questions
+            </button>
+          </div>
+        `;
+      }
+
+      body.innerHTML = html;
+      updateScoresAndNav();
+      renderHistory();
+      updateTimerDisplay();
+    }
+
+    // ---- Individual Component Renderers ----
+
+    function renderCheckButtonAndFeedback(qId, exam) {
+      const show = isFeedbackVisible(qId);
+      const res = gradeQuestion(exam, qId);
+      let btnHtml = "";
+      if (state.practiceMode === "study") {
+        btnHtml = `
+          <button onclick="toggleCheckQuestion(${qId})" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${
+            show
+              ? "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+              : "bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-800 hover:bg-brand-100"
+          }">
+            ${show ? "Hide Answer" : "Check Answer"}
+          </button>
+        `;
+      }
+
+      if (!show) return btnHtml ? `<div class="mt-2 flex justify-end">${btnHtml}</div>` : "";
+
+      const statusBadge = res.correct
+        ? `<span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-bold text-xs">✓ Correct (+${res.earned}/${res.max} pts)</span>`
+        : `<span class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 font-bold text-xs">✕ Incorrect (0/${res.max} pts)</span>`;
+
+      return `
+        <div class="mt-3 p-3.5 rounded-xl border ${
+          res.correct
+            ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70"
+            : "bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/70"
+        }">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              ${statusBadge}
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Answer: ${res.correctDisplay}</span>
+            </div>
+            ${btnHtml}
+          </div>
+          <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>Linguistic Explanation:</strong> ${res.explanation}
+          </p>
+        </div>
+      `;
+    }
+
+    function renderMcqCard(q, exam) {
+      const userAns = state.answers[state.activeSetKey]?.[q.id];
+      const show = isFeedbackVisible(q.id);
+
+      return `
+        <div id="q-card-${q.id}" class="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-start justify-between gap-3">
+            <p class="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+              <span class="inline-block font-mono text-xs font-bold px-2 py-0.5 rounded bg-brand-100 dark:bg-brand-900/70 text-brand-700 dark:text-brand-300 mr-1.5">Q${q.id}</span>
+              ${q.question}
+            </p>
+            <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${q.topic} • 2 pts</span>
+          </div>
+
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${q.options.map((opt, idx) => {
+              const letter = String.fromCharCode(65 + idx);
+              const isSelected = Number(userAns) === idx && userAns !== undefined;
+              let cardClass = "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-400";
+              if (show) {
+                if (idx === q.answer) {
+                  cardClass = "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 font-semibold";
+                } else if (isSelected && idx !== q.answer) {
+                  cardClass = "border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100";
+                }
+              } else if (isSelected) {
+                cardClass = "border-brand-600 bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-100 font-semibold ring-1 ring-brand-500";
+              }
+
+              return `
+                <button type="button" onclick="setAnswer(${q.id}, ${idx}, false)" class="text-left p-3 rounded-xl border text-xs sm:text-sm transition flex items-center gap-2.5 ${cardClass}">
+                  <span class="w-6 h-6 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
+                    isSelected ? "bg-brand-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  }">${letter}</span>
+                  <span>${opt}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${renderCheckButtonAndFeedback(q.id, exam)}
+        </div>
+      `;
+    }
+
+    function renderTfRow(q, exam) {
+      const userAns = state.answers[state.activeSetKey]?.[q.id];
+      return `
+        <div id="q-card-${q.id}" class="py-3.5 first:pt-0 last:pb-0">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div class="text-sm text-slate-800 dark:text-slate-100">
+              <span class="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 mr-1.5">${q.id}.</span>
+              ${q.statement}
+              <span class="ml-1.5 text-[11px] text-slate-400">(${q.topic})</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="setAnswer(${q.id}, true, false)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                userAns === true
+                  ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+                  : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400"
+              }">True (T)</button>
+              <button type="button" onclick="setAnswer(${q.id}, false, false)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                userAns === false
+                  ? "bg-brand-600 text-white border-brand-600 shadow-sm"
+                  : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400"
+              }">False (F)</button>
+            </div>
+          </div>
+          ${renderCheckButtonAndFeedback(q.id, exam)}
+        </div>
+      `;
+    }
+
+    function renderMatchingRow(item, exam) {
+      const userAns = state.answers[state.activeSetKey]?.[item.id] || "";
+      return `
+        <div id="q-card-${item.id}" class="py-3 first:pt-0 last:pb-0">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div class="text-sm text-slate-800 dark:text-slate-100">
+              <span class="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 mr-1.5">${item.id}.</span>
+              ${item.definition}
+            </div>
+            <select onchange="setAnswer(${item.id}, this.value, false)" class="w-full sm:w-52 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="">-- Select Term (A–J) --</option>
+              ${exam.matching.terms.map(t => `
+                <option value="${t.code}" ${userAns === t.code ? "selected" : ""}>${t.code}) ${t.label}</option>
+              `).join("")}
+            </select>
+          </div>
+          ${renderCheckButtonAndFeedback(item.id, exam)}
+        </div>
+      `;
+    }
+
+    function renderErrorCorrectionCard(item, exam) {
+      const userAns = state.answers[state.activeSetKey]?.[item.id] || "";
+      return `
+        <div id="q-card-${item.id}" class="p-4 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-mono font-bold text-rose-600 dark:text-rose-400">Q${item.id} • Ungrammatical Sentence:</span>
+            <span class="text-[11px] text-slate-400">2 pts</span>
+          </div>
+          <p class="text-sm font-medium text-slate-900 dark:text-white bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/60 px-3 py-2 rounded-lg">
+            “${item.incorrect}”
+          </p>
+          <div class="mt-2.5">
+            <input type="text" value="${userAns.replace(/"/g, '&quot;')}" oninput="setAnswer(${item.id}, this.value, false)" placeholder="Type your corrected sentence here..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          ${renderCheckButtonAndFeedback(item.id, exam)}
+        </div>
+      `;
+    }
+
+    function renderClassifyRow(item, exam) {
+      const userAns = state.answers[state.activeSetKey]?.[item.id] || "";
+      return `
+        <div id="q-card-${item.id}" class="py-3 first:pt-0 last:pb-0">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+            <div class="text-sm text-slate-800 dark:text-slate-100">
+              <span class="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 mr-1.5">${item.id}.</span>
+              <span class="italic font-medium">${item.prompt}</span>
+            </div>
+            <select onchange="setAnswer(${item.id}, this.value, false)" class="w-full sm:w-52 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="">-- Choose Term --</option>
+              ${exam.classify.wordBank.map(term => `
+                <option value="${term}" ${userAns === term ? "selected" : ""}>${term}</option>
+              `).join("")}
+            </select>
+          </div>
+          ${renderCheckButtonAndFeedback(item.id, exam)}
+        </div>
+      `;
+    }
+
+    function renderSyntaxTask(exam, visibleSyntax) {
+      const setKey = state.activeSetKey;
+      return `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+          <div>
+            <h3 class="font-bold text-base text-slate-900 dark:text-white">Task 6. Build the Syntax Analysis — 10 points</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Analyse the sentence below. Each answer is worth 2 points. <strong>Tip:</strong> Click any field below, then tap words in the sentence bar to build constituents quickly (or type directly).
+            </p>
+          </div>
+
+          <!-- Interactive Token Bar -->
+          <div class="p-4 rounded-xl bg-gradient-to-r from-brand-50 to-indigo-50 dark:from-brand-950/50 dark:to-indigo-950/50 border border-brand-200 dark:border-brand-800">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300 mb-2">
+              Target Sentence (Tap words to insert into active slot):
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${exam.syntax.tokens.map(tok => `
+                <button type="button" onclick="appendSyntaxToken('${tok.replace(/'/g, "\\'")}')" class="syntax-token px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-700 text-sm font-mono font-semibold text-slate-900 dark:text-white shadow-xs hover:bg-brand-600 hover:text-white hover:border-brand-600">
+                  ${tok}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${visibleSyntax.map(item => {
+              const val = state.answers[setKey]?.[item.id] || "";
+              const isFocused = activeSyntaxTargetId === item.id;
+              return `
+                <div id="q-card-${item.id}">
+                  <div id="syntax-wrap-${item.id}" onclick="setActiveSyntaxBox(${item.id})" class="syntax-box-wrapper p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 transition cursor-pointer ${
+                    isFocused ? "ring-2 ring-brand-500 bg-brand-50/40 dark:bg-brand-950/30" : "bg-slate-50/50 dark:bg-slate-800/30"
+                  }">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                      <label class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 shrink-0 w-48">
+                        <span class="font-mono text-brand-600 dark:text-brand-400 mr-1">${item.id}.</span> ${item.label}:
+                      </label>
+                      <div class="flex items-center gap-1.5 w-full">
+                        <input id="syntax-input-${item.id}" type="text" value="${val.replace(/"/g, '&quot;')}" onfocus="setActiveSyntaxBox(${item.id})" oninput="setAnswer(${item.id}, this.value, false)" placeholder="Click words above or type constituent..." class="w-full px-3 py-2 rounded-lg text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none" />
+                        <button type="button" onclick="event.stopPropagation(); clearSyntaxBox(${item.id})" title="Clear field" class="px-2.5 py-2 rounded-lg text-xs font-bold bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-rose-100 hover:text-rose-600">
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  ${renderCheckButtonAndFeedback(item.id, exam)}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMiniAnalysisCard(task, exam) {
+      const setKey = state.activeSetKey;
+      const val = state.answers[setKey]?.[task.id] || "";
+      const checks = state.rubrics[setKey]?.[task.id] || [false, false, false, false, false];
+      const rubricPoints = checks.filter(Boolean).length * 2;
+      const show = isFeedbackVisible(task.id);
+
+      return `
+        <div id="q-card-${task.id}" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-base text-slate-900 dark:text-white">${task.title} — 10 points</h3>
+            <span id="rubric-score-${task.id}" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200">
+              ${rubricPoints} / 10 pts
+            </span>
+          </div>
+
+          <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700">
+            ${task.scenario}
+          </p>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+              Your Short Analytical Paragraph (covers all 5 required elements):
+            </label>
+            <textarea rows="5" oninput="setAnswer(${task.id}, this.value, false)" placeholder="Write one cohesive paragraph addressing points (1) through (5)..." class="w-full p-3.5 rounded-xl text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 leading-relaxed">${val}</textarea>
+          </div>
+
+          <!-- 5-Point Grading Rubric Checklist (2 pts each = 10 pts) -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">5-Element Grading Rubric (2 pts each — auto-detects keywords or self-check):</span>
+              ${state.practiceMode === "study" ? `
+                <button type="button" onclick="toggleCheckQuestion(${task.id})" class="px-3 py-1 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition">
+                  ${show ? "Hide 10/10 Model Answer" : "Reveal 10/10 Model Answer"}
+                </button>
+              ` : ""}
+            </div>
+            <div class="grid grid-cols-1 gap-1.5 pt-1">
+              ${task.rubric.map((r, idx) => `
+                <label class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                  <input id="rubric-cb-${task.id}-${idx}" type="checkbox" ${checks[idx] ? "checked" : ""} onchange="toggleRubricCriterion(${task.id}, ${idx})" class="mt-0.5 rounded text-brand-600 focus:ring-brand-500" />
+                  <span><strong>+2 pts:</strong> ${r.label}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+
+          ${show ? `
+            <div class="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-1.5">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                ✓ 10/10 Model Paragraph
+              </div>
+              <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
+                ${task.modelAnswer}
+              </p>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * SIDEBAR NAVIGATOR & LIVE SCORE UPDATES
+     * ============================================================================
+     */
+    function updateScoresAndNav() {
+      const exam = getActiveExam();
+      const scores = calculateFullScore();
+
+      document.getElementById("header-score").textContent = `${scores.total} / 100`;
+      document.getElementById("subscore-a").textContent = `${scores.partA} / 40 pts`;
+      document.getElementById("subscore-b").textContent = `${scores.partB} / 40 pts`;
+      document.getElementById("subscore-c").textContent = `${scores.partC} / 20 pts`;
+
+      document.getElementById("nav-answered-count").textContent = `${scores.answeredCount} / 52 Answered`;
+      const pct = Math.round((scores.answeredCount / 52) * 100);
+      document.getElementById("progress-bar-fill").style.width = `${pct}%`;
+
+      const buildPill = (id) => {
+        const res = gradeQuestion(exam, id);
+        const revealed = isFeedbackVisible(id);
+        let cls = "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700";
+        if (revealed) {
+          cls = res.correct
+            ? "bg-emerald-500 text-white border-emerald-600 font-bold"
+            : "bg-rose-500 text-white border-rose-600 font-bold";
+        } else if (res.answered) {
+          cls = "bg-brand-600 text-white border-brand-600 font-bold";
+        }
+        return `<button onclick="jumpToQuestion(${id})" class="h-7 rounded-lg border text-[11px] font-mono transition hover:opacity-85 ${cls}">${id}</button>`;
+      };
+
+      let gridA = "", gridB = "";
+      for (let i = 1; i <= 20; i++) gridA += buildPill(i);
+      for (let i = 21; i <= 50; i++) gridB += buildPill(i);
+
+      document.getElementById("nav-grid-a").innerHTML = gridA;
+      document.getElementById("nav-grid-b").innerHTML = gridB;
+
+      // Part C large pills
+      const c51 = gradeQuestion(exam, 51);
+      const c52 = gradeQuestion(exam, 52);
+      document.getElementById("nav-grid-c").innerHTML = `
+        <button onclick="jumpToQuestion(51)" class="py-1.5 px-2 rounded-lg border text-xs font-mono font-bold transition ${
+          c51.answered ? "bg-purple-600 text-white border-purple-600" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+        }">Q51 (${c51.earned}/10)</button>
+        <button onclick="jumpToQuestion(52)" class="py-1.5 px-2 rounded-lg border text-xs font-mono font-bold transition ${
+          c52.answered ? "bg-purple-600 text-white border-purple-600" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+        }">Q52 (${c52.earned}/10)</button>
+      `;
+    }
+
+    function jumpToQuestion(id) {
+      let el = document.getElementById(`q-card-${id}`);
+      if (!el && state.filter !== "all") {
+        applyFilter("all");
+        el = document.getElementById(`q-card-${id}`);
+      }
+      if (el) {
+        const y = el.getBoundingClientRect().top + window.scrollY - 120;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("attempt-history-list");
+      if (!state.history || state.history.length === 0) {
+        list.innerHTML = `<p class="text-slate-400 italic">No submitted attempts yet.</p>`;
+        return;
+      }
+      list.innerHTML = state.history.map(item => `
+        <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">
+          <div>
+            <div class="font-semibold text-slate-800 dark:text-slate-100">${item.examName}</div>
+            <div class="text-[11px] text-slate-400">${item.date} • ${item.breakdown}</div>
+          </div>
+          <span class="font-mono font-extrabold text-brand-600 dark:text-brand-400">${item.total}/100</span>
+        </div>
+      `).join("");
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
